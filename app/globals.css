@@ -90,3 +90,14 @@ body {
 .scroll-area::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.16);
 }
+
+/* Curator.io feed — keep embed from blowing out the dark panel */
+.curator-feed {
+  width: 100%;
+}
+
+.curator-feed .crt-feed,
+.curator-feed .crt-grid,
+.curator-feed .crt-panel {
+  background: transparent !important;
+}

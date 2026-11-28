@@ -8,17 +8,26 @@ import {
   ChevronLeft,
   ChevronRight,
   RotateCw,
-  Plus,
   X,
   Minus,
   Square,
   MoreVertical,
   Star,
-  ArrowUpRight,
+  MapPin,
+  Link as LinkIcon,
 } from 'lucide-react';
 
 export const SCREEN_PX_W = 1280;
 export const SCREEN_PX_H = 800;
+
+const HEATMAP =
+  'https://gh-heat.anishroy.com/api/samdenty/svg?darkMode=true&transparent=true';
+
+const GitHubMark = ({ size = 16 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 16 16" fill="currentColor" aria-hidden>
+    <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.68 7.68 0 0 1 8 4.77c.68.003 1.36.092 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z" />
+  </svg>
+);
 
 const VercelIcon = ({ size = 18 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -26,326 +35,179 @@ const VercelIcon = ({ size = 18 }: { size?: number }) => (
   </svg>
 );
 
-type Experience = {
+type Job = {
   company: string;
   role: string;
   period: string;
-  location: string;
   summary: string;
-  highlights: string[];
-  stack: string[];
   accent: string;
   iconBg: string;
   iconFg: string;
-  iconNode: ReactNode;
-  url: string;
+  icon: ReactNode;
 };
 
-const experiences: Experience[] = [
+const jobs: Job[] = [
   {
     company: 'Vercel',
     role: 'AI Software Engineer',
     period: '2025 — Present',
-    location: 'Remote',
-    summary:
-      'Building the AI layer on top of the world’s fastest frontend cloud.',
-    highlights: [
-      'Shipped the AI SDK v5 release',
-      'Tooling for multi-step agents & streaming UIs',
-    ],
-    stack: ['TypeScript', 'AI SDK', 'Next.js', 'Edge'],
+    summary: 'Building the AI layer on top of the world’s fastest frontend cloud.',
     accent: '#ffffff',
     iconBg: '#000',
     iconFg: '#fff',
-    iconNode: <VercelIcon size={18} />,
-    url: 'https://vercel.com',
+    icon: <VercelIcon size={20} />,
   },
   {
     company: 'bolt.new',
     role: 'Senior Software Engineer',
     period: '2022 — 2025',
-    location: 'StackBlitz',
-    summary:
-      'Took an idea and helped scale it into one of the fastest-growing AI products of the year.',
-    highlights: [
-      'Grew ARR from $600K → $40M+ in 5 months',
-      'Built prompt-to-app pipeline on WebContainers',
-    ],
-    stack: ['WebContainers', 'React', 'Node.js', 'LLMs'],
+    summary: 'Scaled an idea into one of the fastest-growing AI products of the year.',
     accent: '#f5c542',
     iconBg: '#0B0B0B',
     iconFg: '#f5c542',
-    iconNode: (
-      <img src="/bolt.svg" alt="bolt.new" style={{ width: 42, height: 42 }} />
-    ),
-    url: 'https://bolt.new',
+    icon: <img src="/bolt.svg" alt="" style={{ width: 40, height: 40 }} />,
   },
   {
     company: 'gqty',
     role: 'Founder',
     period: '2019 — 2022',
-    location: 'Open Source',
-    summary:
-      'A no-query GraphQL client that feels like plain JavaScript.',
-    highlights: [
-      'Pioneered a proxy-based GraphQL fetching model'
-    ],
-    stack: ['GraphQL', 'React', 'Proxies', 'Codegen'],
+    summary: 'A no-query GraphQL client that feels like plain JavaScript.',
     accent: '#e535ab',
     iconBg: '#0B0B0B',
     iconFg: '#e535ab',
-    iconNode: (
-      <img src="/gqty.ico" alt="gqty" style={{ width: 28, height: 28 }} />
-    ),
-    url: 'https://gqty.dev',
+    icon: <img src="/gqty.ico" alt="" style={{ width: 26, height: 26 }} />,
   },
   {
     company: 'StackBlitz',
     role: 'Founding Engineer',
     period: '2018 — 2020',
-    location: 'San Francisco',
-    summary:
-      'Built a Node.js runtime that runs entirely inside the browser.',
-    highlights: [
-      'Patented in-browser TCP over service workers',
-      'Laid the groundwork for WebContainers',
-    ],
-    stack: ['Node.js', 'Service Workers', 'Systems', 'Rust'],
+    summary: 'Built a Node.js runtime that runs entirely inside the browser.',
     accent: '#1389fd',
     iconBg: '#0B0B0B',
     iconFg: '#1389fd',
-    iconNode: (
+    icon: (
       <img
         src="/stackblitz.svg"
-        alt="StackBlitz"
+        alt=""
         style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
       />
     ),
-    url: 'https://stackblitz.com',
   },
   {
-    company: 'WidgetBot.io',
+    company: 'WidgetBot',
     role: 'Founder',
     period: '2016 — 2019',
-    location: 'Bootstrapped',
-    summary:
-      'Pixel-perfect Discord chat embedded on any website.',
-    highlights: [
-      'Reverse-engineered Discord’s private API',
-      'Used by thousands of communities',
-    ],
-    stack: ['React', 'WebSockets', 'Reverse eng.'],
+    summary: 'Pixel-perfect Discord chat, embedded on any website.',
     accent: '#d97757',
     iconBg: '#0B0B0B',
     iconFg: '#d97757',
-    iconNode: (
-      <img src="/widgetbot.svg" alt="WidgetBot" style={{ width: 28, height: 28 }} />
-    ),
-    url: 'https://widgetbot.io',
+    icon: <img src="/widgetbot.svg" alt="" style={{ width: 26, height: 26 }} />,
   },
 ];
 
-function ExperienceCard({ exp, index }: { exp: Experience; index: number }) {
+function JobCard({ job }: { job: Job }) {
   return (
     <article
       style={{
         position: 'relative',
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
-        padding: '24px 26px',
+        gap: 14,
+        minWidth: 0,
+        padding: '18px 16px 16px',
         borderRadius: 16,
         background:
-          'linear-gradient(180deg, rgba(255,255,255,0.035) 0%, rgba(255,255,255,0.015) 100%)',
-        border: '1px solid rgba(255,255,255,0.07)',
+          'linear-gradient(180deg, rgba(255,255,255,0.045) 0%, rgba(255,255,255,0.02) 100%)',
+        border: '1px solid rgba(255,255,255,0.08)',
         overflow: 'hidden',
       }}
     >
-      {/* Accent strip */}
       <div
         style={{
           position: 'absolute',
           top: 0,
-          left: 0,
-          bottom: 0,
-          width: 3,
-          background: exp.accent,
-          opacity: 0.85,
+          left: 16,
+          right: 16,
+          height: 2,
+          borderRadius: 99,
+          background: job.accent,
+          boxShadow: `0 0 16px ${job.accent}`,
         }}
       />
-
-      {/* Subtle corner glow */}
       <div
         style={{
           position: 'absolute',
-          top: -80,
-          right: -80,
-          width: 200,
-          height: 200,
-          background: exp.accent,
-          opacity: 0.08,
-          filter: 'blur(60px)',
+          top: -40,
+          right: -30,
+          width: 120,
+          height: 120,
+          background: job.accent,
+          opacity: 0.14,
+          filter: 'blur(36px)',
           pointerEvents: 'none',
         }}
       />
-
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div
           style={{
-            width: 48,
-            height: 48,
+            width: 42,
+            height: 42,
             flexShrink: 0,
             borderRadius: 12,
-            background: exp.iconBg,
-            color: exp.iconFg,
+            background: job.iconBg,
+            color: job.iconFg,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             overflow: 'hidden',
-            border: '1px solid rgba(255,255,255,0.06)',
+            border: '1px solid rgba(255,255,255,0.08)',
           }}
         >
-          {exp.iconNode}
+          {job.icon}
         </div>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <h3
-              style={{
-                fontSize: 22,
-                fontWeight: 600,
-                color: '#F5F5F5',
-                lineHeight: 1.1,
-                margin: 0,
-                letterSpacing: '-0.01em',
-              }}
-            >
-              {exp.company}
-            </h3>
-            <ArrowUpRight size={14} color="rgba(255,255,255,0.35)" />
+        <div style={{ minWidth: 0 }}>
+          <div
+            style={{
+              fontSize: 16,
+              fontWeight: 600,
+              letterSpacing: '-0.02em',
+              color: '#fafaf9',
+              lineHeight: 1.15,
+            }}
+          >
+            {job.company}
           </div>
           <div
             style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              marginTop: 6,
-              fontSize: 13,
-              color: 'rgba(245,245,245,0.55)',
+              marginTop: 3,
+              fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+              fontSize: 10,
+              letterSpacing: '0.04em',
+              color: 'rgba(250,250,249,0.45)',
             }}
           >
-            <span>{exp.role}</span>
-            <span style={{ color: 'rgba(255,255,255,0.2)' }}>·</span>
-            <span>{exp.location}</span>
+            {job.period}
           </div>
         </div>
-        <div
-          style={{
-            fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-            fontSize: 11,
-            letterSpacing: '0.08em',
-            color: 'rgba(245,245,245,0.5)',
-            whiteSpace: 'nowrap',
-            paddingTop: 4,
-          }}
-        >
-          {exp.period}
-        </div>
       </div>
-
-      {/* Summary */}
+      <div style={{ fontSize: 13, color: job.accent, fontWeight: 500, lineHeight: 1.3 }}>
+        {job.role}
+      </div>
       <p
         style={{
           margin: 0,
-          fontSize: 15,
-          lineHeight: 1.55,
-          color: 'rgba(245,245,245,0.82)',
+          fontSize: 13,
+          lineHeight: 1.45,
+          color: 'rgba(245,245,245,0.62)',
         }}
       >
-        {exp.summary}
+        {job.summary}
       </p>
-
-      {/* Highlights */}
-      <ul
-        style={{
-          listStyle: 'none',
-          padding: 0,
-          margin: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-        }}
-      >
-        {exp.highlights.map((h, i) => (
-          <li
-            key={i}
-            style={{
-              fontSize: 13,
-              color: 'rgba(245,245,245,0.62)',
-              display: 'flex',
-              alignItems: 'flex-start',
-              gap: 10,
-              lineHeight: 1.5,
-            }}
-          >
-            <span
-              style={{
-                flexShrink: 0,
-                width: 4,
-                height: 4,
-                borderRadius: '50%',
-                background: exp.accent,
-                marginTop: 8,
-              }}
-            />
-            <span>{h}</span>
-          </li>
-        ))}
-      </ul>
-
-      {/* Stack chips */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 'auto' }}>
-        {exp.stack.map((s) => (
-          <span
-            key={s}
-            style={{
-              fontSize: 10.5,
-              fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-              letterSpacing: '0.06em',
-              color: 'rgba(245,245,245,0.55)',
-              padding: '3px 8px',
-              borderRadius: 999,
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.06)',
-            }}
-          >
-            {s}
-          </span>
-        ))}
-      </div>
-
-      {/* Index */}
-      <span
-        style={{
-          position: 'absolute',
-          top: 12,
-          right: 14,
-          fontSize: 10,
-          fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-          letterSpacing: '0.12em',
-          color: 'rgba(255,255,255,0.18)',
-        }}
-      >
-        {String(index + 1).padStart(2, '0')}
-      </span>
     </article>
   );
 }
 
 export default function MacScreen() {
-  const time = '12:34 PM';
-  const date = 'Mon Apr 25';
-
   return (
     <div
       style={{
@@ -358,7 +220,6 @@ export default function MacScreen() {
         background: '#000',
       }}
     >
-      {/* Notch */}
       <div
         style={{
           position: 'absolute',
@@ -387,7 +248,6 @@ export default function MacScreen() {
         />
       </div>
 
-      {/* Menu bar */}
       <div
         style={{
           position: 'absolute',
@@ -417,11 +277,10 @@ export default function MacScreen() {
         <span>Window</span>
         <span>Help</span>
         <div style={{ flex: 1 }} />
-        <span style={{ opacity: 0.85 }}>{date}</span>
-        <span style={{ opacity: 0.85 }}>{time}</span>
+        <span style={{ opacity: 0.85 }}>Sat Nov 28</span>
+        <span style={{ opacity: 0.85 }}>3:26 PM</span>
       </div>
 
-      {/* Chrome window */}
       <div
         style={{
           position: 'absolute',
@@ -429,12 +288,11 @@ export default function MacScreen() {
           left: 0,
           right: 0,
           bottom: 0,
-          background: '#1a1a1a',
+          background: '#161616',
           display: 'flex',
           flexDirection: 'column',
         }}
       >
-        {/* Tab bar */}
         <div
           style={{
             display: 'flex',
@@ -451,253 +309,203 @@ export default function MacScreen() {
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              background: '#2f2f2f',
+              background: '#2a2a2a',
               padding: '8px 14px',
               borderTopLeftRadius: 10,
               borderTopRightRadius: 10,
-              minWidth: 220,
-              maxWidth: 240,
+              minWidth: 200,
               fontSize: 12,
               color: '#E5E5E5',
             }}
           >
-            <div
-              style={{
-                width: 14,
-                height: 14,
-                borderRadius: 3,
-                background: '#171717',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                color: '#d97757',
-                fontSize: 9,
-                fontWeight: 700,
-              }}
-            >
-              S
-            </div>
-            <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              Sam Denty — Experience
-            </span>
+            <GitHubMark size={14} />
+            <span>samdenty</span>
             <X size={12} color="#A3A3A3" />
           </div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '6px 14px',
-              minWidth: 180,
-              fontSize: 12,
-              color: '#A3A3A3',
-            }}
-          >
-            <div style={{ width: 14, height: 14, borderRadius: 3, background: '#262626' }} />
-            <span style={{ flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              GitHub
-            </span>
-          </div>
-          <button
-            style={{
-              background: 'transparent',
-              border: 'none',
-              padding: 8,
-              color: '#A3A3A3',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-            }}
-          >
-            <Plus size={14} />
-          </button>
-
           <div style={{ flex: 1 }} />
-
           <div style={{ display: 'flex', alignItems: 'center', gap: 4, paddingRight: 8, paddingBottom: 6 }}>
-            <button style={{ background: 'transparent', border: 'none', padding: 6, color: '#A3A3A3' }}>
-              <Minus size={14} />
-            </button>
-            <button style={{ background: 'transparent', border: 'none', padding: 6, color: '#A3A3A3' }}>
-              <Square size={12} />
-            </button>
-            <button style={{ background: 'transparent', border: 'none', padding: 6, color: '#A3A3A3' }}>
-              <X size={14} />
-            </button>
+            <Minus size={14} color="#A3A3A3" />
+            <Square size={12} color="#A3A3A3" />
+            <X size={14} color="#A3A3A3" />
           </div>
         </div>
 
-        {/* Address bar */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            background: '#2f2f2f',
+            background: '#2a2a2a',
             padding: '8px 14px',
             height: 44,
           }}
         >
-          <button style={{ background: 'transparent', border: 'none', padding: 4, color: '#A3A3A3' }}>
-            <ChevronLeft size={18} />
-          </button>
-          <button style={{ background: 'transparent', border: 'none', padding: 4, color: '#A3A3A3' }}>
-            <ChevronRight size={18} />
-          </button>
-          <button style={{ background: 'transparent', border: 'none', padding: 4, color: '#A3A3A3' }}>
-            <RotateCw size={16} />
-          </button>
-
+          <ChevronLeft size={18} color="#A3A3A3" />
+          <ChevronRight size={18} color="#A3A3A3" />
+          <RotateCw size={16} color="#A3A3A3" />
           <div
             style={{
               flex: 1,
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              background: '#3a3a3a',
+              background: '#141414',
               borderRadius: 9999,
               padding: '6px 14px',
-              fontSize: 12,
-              color: '#D4D4D4',
+              fontSize: 13,
               marginLeft: 6,
+              border: '1px solid rgba(255,255,255,0.06)',
             }}
           >
-            <Lock size={12} color="#A3A3A3" />
-            <span style={{ color: '#A3A3A3' }}>samdenty.io/work</span>
+            <Lock size={12} color="#3fb950" />
+            <span style={{ color: 'rgba(255,255,255,0.45)' }}>github.com/</span>
+            <span style={{ color: '#fafaf9' }}>samdenty</span>
             <div style={{ flex: 1 }} />
             <Star size={14} color="#A3A3A3" />
           </div>
-
           <div
             style={{
               width: 26,
               height: 26,
               borderRadius: 9999,
-              background: '#d97757',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 11,
-              fontWeight: 700,
-              color: '#fff',
+              overflow: 'hidden',
               marginLeft: 6,
+              border: '1px solid rgba(255,255,255,0.12)',
             }}
           >
-            S
+            <img
+              src="https://github.com/samdenty.png"
+              alt=""
+              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+            />
           </div>
-          <button style={{ background: 'transparent', border: 'none', padding: 4, color: '#A3A3A3' }}>
-            <MoreVertical size={16} />
-          </button>
+          <MoreVertical size={16} color="#A3A3A3" />
         </div>
 
-        {/* Page content */}
         <div
           style={{
             flex: 1,
-            background:
-              'radial-gradient(ellipse at top, rgba(217,119,87,0.06) 0%, transparent 55%), #070707',
-            color: '#F5F5F5',
             overflow: 'hidden',
+            background:
+              'radial-gradient(ellipse 80% 50% at 50% -10%, rgba(217,119,87,0.16), transparent 55%), #0c0d10',
+            padding: '22px 28px 20px',
             display: 'flex',
-            justifyContent: 'center',
-            padding: '36px 32px',
+            flexDirection: 'column',
+            gap: 18,
           }}
         >
-          <div style={{ width: '100%', maxWidth: 1180, display: 'flex', flexDirection: 'column', gap: 22 }}>
-            {/* Page header */}
-            <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24 }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-                    fontSize: 11,
-                    letterSpacing: '0.26em',
-                    textTransform: 'uppercase',
-                    color: 'rgba(217,119,87,0.85)',
-                  }}
-                >
-                  <span
-                    style={{
-                      display: 'inline-block',
-                      width: 18,
-                      height: 1,
-                      background: '#d97757',
-                    }}
-                  />
-                  Chapter 01 — Work
-                </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+            <img
+              src="https://github.com/samdenty.png"
+              alt=""
+              style={{
+                width: 72,
+                height: 72,
+                borderRadius: '50%',
+                objectFit: 'cover',
+                boxShadow: '0 0 0 3px rgba(217,119,87,0.35), 0 12px 30px rgba(0,0,0,0.45)',
+              }}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
                 <h1
                   style={{
                     margin: 0,
                     fontFamily: 'Allo, system-ui, sans-serif',
                     fontWeight: 300,
-                    fontSize: 44,
-                    letterSpacing: '-0.02em',
+                    fontSize: 36,
+                    letterSpacing: '-0.03em',
                     lineHeight: 1,
                     color: '#fafaf9',
                     fontVariationSettings: '"opsz" 32, "ROND" 50',
                   }}
                 >
-                  A decade of{' '}
-                  <span style={{ fontStyle: 'italic', color: '#d97757' }}>building</span>.
+                  Sam Denty
                 </h1>
-                <p
-                  style={{
-                    margin: 0,
-                    fontSize: 14,
-                    color: 'rgba(245,245,245,0.55)',
-                    maxWidth: 620,
-                    lineHeight: 1.55,
-                  }}
-                >
-                  From reverse-engineering Discord at 14 to shipping AI tooling used by
-                  millions. Here&apos;s the trail.
-                </p>
+                <span style={{ fontSize: 16, color: 'rgba(250,250,249,0.45)' }}>samdenty</span>
               </div>
-              <div
-                style={{
-                  display: 'flex',
-                  gap: 18,
-                  fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-                  fontSize: 10,
-                  letterSpacing: '0.14em',
-                  textTransform: 'uppercase',
-                  color: 'rgba(255,255,255,0.45)',
-                }}
-              >
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ color: 'rgba(255,255,255,0.3)' }}>Years</span>
-                  <span style={{ fontSize: 22, color: '#fafaf9', letterSpacing: '-0.02em' }}>10+</span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ color: 'rgba(255,255,255,0.3)' }}>Companies</span>
-                  <span style={{ fontSize: 22, color: '#fafaf9', letterSpacing: '-0.02em' }}>05</span>
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  <span style={{ color: 'rgba(255,255,255,0.3)' }}>Shipped</span>
-                  <span style={{ fontSize: 22, color: '#fafaf9', letterSpacing: '-0.02em' }}>∞</span>
-                </div>
-              </div>
+              <p style={{ margin: '8px 0 0', fontSize: 15, color: 'rgba(245,245,245,0.78)' }}>
+                24 · Software Engineer
+              </p>
             </div>
-
-            {/* Grid of experiences */}
             <div
               style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
-                gridAutoRows: '1fr',
-                gap: 14,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 16,
+                fontSize: 13,
+                color: 'rgba(245,245,245,0.62)',
               }}
             >
-              {experiences.map((exp, i) => (
-                <ExperienceCard key={exp.company} exp={exp} index={i} />
-              ))}
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <MapPin size={13} color="#d97757" />
+                Ireland
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <LinkIcon size={13} color="#d97757" />
+                samdenty.com
+              </span>
+              <span>
+                <strong style={{ color: '#fafaf9', fontWeight: 600 }}>767</strong> followers
+              </span>
+              <span>
+                <strong style={{ color: '#fafaf9', fontWeight: 600 }}>111</strong> following
+              </span>
             </div>
           </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <span
+              style={{
+                fontFamily: '"JetBrains Mono", ui-monospace, monospace',
+                fontSize: 11,
+                letterSpacing: '0.22em',
+                textTransform: 'uppercase',
+                color: '#d97757',
+              }}
+            >
+              Experience
+            </span>
+            <span style={{ height: 1, flex: 1, background: 'linear-gradient(90deg, rgba(217,119,87,0.45), transparent)' }} />
+          </div>
+
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(5, minmax(0, 1fr))',
+              gap: 12,
+            }}
+          >
+            {jobs.map((job) => (
+              <JobCard key={job.company} job={job} />
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 2 }}>
+            <GitHubMark size={14} />
+            <span style={{ fontSize: 13, color: 'rgba(245,245,245,0.72)' }}>
+              <strong style={{ color: '#fafaf9', fontWeight: 600 }}>747</strong> contributions
+              in the last year
+            </span>
+            <span style={{ height: 1, flex: 1, background: 'linear-gradient(90deg, rgba(255,255,255,0.12), transparent)' }} />
+          </div>
+
+          <a
+            href="https://github.com/samdenty"
+            style={{
+              display: 'block',
+              borderRadius: 14,
+              padding: '12px 14px 8px',
+              background: 'rgba(255,255,255,0.03)',
+              border: '1px solid rgba(255,255,255,0.06)',
+            }}
+          >
+            <img
+              src={HEATMAP}
+              alt="GitHub contributions for samdenty"
+              style={{ width: '100%', height: 'auto', display: 'block' }}
+            />
+          </a>
         </div>
       </div>
     </div>

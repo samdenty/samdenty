@@ -15,6 +15,9 @@ const MacBook = dynamic(() => import('./components/MacBook'), { ssr: false });
 const TubesBackground = dynamic(() => import('./components/TubesBackground'), {
   ssr: false,
 });
+const CuratorFeed = dynamic(() => import('./components/CuratorFeed'), {
+  ssr: false,
+});
 
 const XIcon = ({ size = 14 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -95,7 +98,7 @@ function DockButton({ href, children, label, index, mouseX }: DockButtonProps) {
   );
 
   const size = useSpring(sizeTransform, { mass: 0.1, stiffness: 220, damping: 18 });
-  const iconScale = useTransform(size, [BASE_SIZE, MAX_SIZE], [1, MAX_SIZE / BASE_SIZE]);
+  const scale = useTransform(size, [BASE_SIZE, MAX_SIZE], [1, MAX_SIZE / BASE_SIZE]);
 
   return (
     <motion.a
@@ -105,8 +108,9 @@ function DockButton({ href, children, label, index, mouseX }: DockButtonProps) {
       rel="noopener noreferrer"
       aria-label={label}
       style={{
-        width: size,
-        height: size,
+        width: BASE_SIZE,
+        height: BASE_SIZE,
+        scale,
         boxShadow:
           '0 10px 24px rgba(0,0,0,0.55), 0 2px 6px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.06)',
       }}
@@ -115,9 +119,7 @@ function DockButton({ href, children, label, index, mouseX }: DockButtonProps) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.65 + index * 0.06, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
     >
-      <motion.span style={{ scale: iconScale }} className="flex items-center justify-center">
-        {children}
-      </motion.span>
+      <span className="flex items-center justify-center">{children}</span>
     </motion.a>
   );
 }
@@ -192,23 +194,50 @@ export default function App() {
   ];
 
   return (
-    <div className="relative w-full min-h-screen lg:h-screen lg:overflow-hidden flex flex-col lg:flex-row bg-[#0a0a0a] text-stone-100">
+    <div className="relative w-full min-h-screen lg:h-screen lg:overflow-hidden flex flex-col bg-[#0a0a0a] text-stone-100">
       <TubesBackground />
 
       {/* Top nav */}
       <motion.div
-        className="absolute top-0 left-0 right-0 z-20 px-6 lg:px-10 pt-6 flex items-center justify-between pointer-events-none"
+        className="relative z-20 shrink-0 px-6 lg:px-10 pt-5 pb-4 flex items-center justify-between gap-4"
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
       >
-        <div className="font-mono text-[11px] tracking-[0.22em] text-stone-400 uppercase">
+        <div className="hidden sm:block font-mono text-[11px] tracking-[0.22em] text-stone-400 uppercase shrink-0">
           SD <span className="text-stone-600">/</span> Portfolio
+        </div>
+        <div className="flex items-center gap-3 sm:gap-4 ml-auto overflow-visible">
+          <div
+            className="flex items-center gap-2 sm:gap-3 h-[38px] overflow-visible"
+            onMouseMove={(e) => mouseX.set(e.clientX)}
+            onMouseLeave={() => mouseX.set(null)}
+          >
+            {socials.map((s, i) => (
+              <DockButton
+                key={s.href}
+                href={s.href}
+                label={s.label}
+                index={i}
+                mouseX={mouseX}
+              >
+                {s.icon}
+              </DockButton>
+            ))}
+          </div>
+          <a
+            href="mailto:samddenty@gmail.com"
+            className="hidden sm:inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.18em] uppercase text-stone-400 hover:text-[#d97757] transition-colors shrink-0"
+          >
+            Say hi
+            <ArrowUpRight size={13} />
+          </a>
         </div>
       </motion.div>
 
+      <div className="relative z-10 flex flex-1 flex-col lg:min-h-0 lg:flex-row">
       {/* Left: content */}
-      <header className="relative z-10 w-full lg:w-[46%] lg:max-w-[640px] lg:flex-shrink-0 max-w-3xl mx-auto lg:mx-0 px-6 sm:px-10 lg:pl-14 lg:pr-8 pt-24 lg:pt-28 pb-10 flex flex-col gap-8 lg:justify-center lg:h-screen lg:overflow-y-auto scroll-area">
+      <header className="w-full lg:w-[46%] lg:max-w-[640px] lg:flex-shrink-0 lg:min-h-0 max-w-3xl mx-auto lg:mx-0 px-6 sm:px-10 lg:pl-14 lg:pr-8 pt-6 lg:pt-4 pb-10 flex flex-col gap-8 lg:overflow-y-auto scroll-area">
         {/* Hero */}
         <div className="flex flex-col gap-6">
           <motion.div
@@ -288,9 +317,27 @@ export default function App() {
           </div>
         </motion.section>
 
+        {/* Social feed */}
+        <motion.section
+          className="flex flex-col gap-3"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.68, duration: 0.6 }}
+        >
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-[10px] tracking-[0.3em] uppercase text-stone-500">
+              Latest
+            </span>
+            <span className="h-px flex-1 bg-gradient-to-r from-stone-700 to-transparent" />
+          </div>
+          <div className="rounded-xl overflow-hidden border border-white/5 bg-[#0f0e0c] p-2 sm:p-3">
+            <CuratorFeed />
+          </div>
+        </motion.section>
+
         {/* Tech marquee */}
         <motion.div
-          className="relative overflow-hidden"
+          className="relative overflow-hidden shrink-0"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.75, duration: 0.8 }}
@@ -308,40 +355,6 @@ export default function App() {
             ))}
           </div>
         </motion.div>
-
-        {/* Socials */}
-        <motion.div
-          className="flex items-center justify-between gap-4 pt-1"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.7, duration: 0.6 }}
-        >
-          <div
-            className="flex items-center gap-3"
-            style={{ minHeight: MAX_SIZE + 4 }}
-            onMouseMove={(e) => mouseX.set(e.clientX)}
-            onMouseLeave={() => mouseX.set(null)}
-          >
-            {socials.map((s, i) => (
-              <DockButton
-                key={s.href}
-                href={s.href}
-                label={s.label}
-                index={i}
-                mouseX={mouseX}
-              >
-                {s.icon}
-              </DockButton>
-            ))}
-          </div>
-          <a
-            href="mailto:samddenty@gmail.com"
-            className="hidden sm:inline-flex items-center gap-2 font-mono text-[11px] tracking-[0.18em] uppercase text-stone-400 hover:text-[#d97757] transition-colors"
-          >
-            Say hi
-            <ArrowUpRight size={13} />
-          </a>
-        </motion.div>
       </header>
 
       {/* Right: 3D MacBook */}
@@ -356,6 +369,7 @@ export default function App() {
           <span className="h-px w-8 bg-stone-700" />
           Drag to orbit
         </motion.div>
+      </div>
       </div>
     </div>
   );
