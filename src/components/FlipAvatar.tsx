@@ -23,9 +23,10 @@ type FlipAvatarProps = {
 };
 
 export default function FlipAvatar({ size = 56 }: FlipAvatarProps) {
+  // Hover flips it; a click flips it again on top of that (and the click sticks).
   const [hovered, setHovered] = useState(false);
-  const [locked, setLocked] = useState(false);
-  const flipped = locked || hovered;
+  const [toggled, setToggled] = useState(false);
+  const flipped = hovered !== toggled;
 
   useEffect(() => {
     setFavicon(flipped ? FAVICON_BACK : FAVICON_FRONT);
@@ -36,18 +37,17 @@ export default function FlipAvatar({ size = 56 }: FlipAvatarProps) {
     <motion.button
       type="button"
       aria-label={flipped ? 'Flip avatar back to photo' : 'Flip avatar to painting'}
-      aria-pressed={locked}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setHovered(true)}
-      onBlur={() => setHovered(false)}
-      onClick={() => setLocked((v) => !v)}
+      aria-pressed={toggled}
+      // Mouse only: on touch a tap also fires enter, which would cancel the click.
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setHovered(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setHovered(false)}
+      onClick={() => setToggled((v) => !v)}
       className="relative shrink-0 rounded-full border-0 bg-transparent p-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
       style={{
         width: size,
         height: size,
         perspective: 600,
-        cursor: flipped ? 'pointer' : 'default',
+        cursor: 'pointer',
         boxShadow: "var(--avatar-shadow)",
       }}
       initial={{ scale: 0.7, opacity: 0 }}

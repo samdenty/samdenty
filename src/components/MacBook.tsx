@@ -144,15 +144,16 @@ export default function MacBook({ focused = false }: MacBookProps) {
     const indexFrame = (sway: number): Frame => {
       const { w, h } = viewSize();
       const lg = isLg();
-      const rPx = lg ? Math.min(0.42 * w, 0.82 * h) : Math.min(w, h) * 0.61;
+      // Mobile: big backdrop, sitting low and bleeding off the right behind the hero.
+      const rPx = lg ? Math.min(0.42 * w, 0.82 * h) : Math.min(1.05 * w, 0.55 * h);
       const dist = (sphere.radius * h) / (2 * rPx * tanHalfV());
       return {
         az: VIEW_AZIMUTH + sway,
         pol: VIEW_POLAR,
         dist,
         target: sphere.center.clone(),
-        ox: (lg ? 0.74 : 0.5) * w - w / 2,
-        oy: (lg ? 0.56 : 0.5) * h - h / 2,
+        ox: (lg ? 0.74 : 0.72) * w - w / 2,
+        oy: (lg ? 0.56 : 0.42) * h - h / 2,
       };
     };
 

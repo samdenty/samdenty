@@ -469,14 +469,12 @@ export default function App() {
             </div>
           </section>
 
-          {/* 3D MacBook — one full-viewport canvas on desktop; the camera does the framing.
-              On mobile it sits in flow under the hero, then goes fullscreen for Work. */}
+          {/* 3D MacBook — one full-viewport canvas; the camera does the framing.
+              On mobile it's a soft, blurred backdrop behind the hero until Work. */}
           <div
-            className={
-              working
-                ? 'fixed inset-0 z-[5]'
-                : 'relative h-[62vh] w-full lg:fixed lg:inset-0 lg:z-0 lg:h-auto'
-            }
+            className={`fixed inset-0 transition-[filter,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              working ? 'z-[5]' : 'z-0 max-lg:opacity-70 max-lg:blur-[4px]'
+            }`}
             style={{
               maskImage: working
                 ? undefined
