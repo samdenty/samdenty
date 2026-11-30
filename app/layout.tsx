@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { JetBrains_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
+import Script from 'next/script';
 import 'allo-font';
 import './globals.css';
 
@@ -34,8 +35,18 @@ export default function RootLayout({
   children: ReactNode;
 }>) {
   return (
-    <html lang="en" className={jetbrainsMono.variable}>
-      <body className="bg-black">{children}
+    <html lang="en" className={jetbrainsMono.variable} data-theme="dark" suppressHydrationWarning>
+      <head>
+        {/* Apply the stored theme before first paint (mirrors src/theme.ts). */}
+        <Script
+          id="theme-init"
+          strategy="beforeInteractive"
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark')t='dark';var r=document.documentElement;r.dataset.theme=t;r.style.colorScheme=t;}catch(e){}})();`,
+          }}
+        />
+      </head>
+      <body className="bg-canvas">{children}
         <Analytics />
       </body>
     </html>

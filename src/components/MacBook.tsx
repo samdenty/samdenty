@@ -33,14 +33,38 @@ function configureTexture(texture: THREE.Texture, color = true) {
   texture.needsUpdate = true;
 }
 
-export default function MacBook() {
+type MacBookProps = {
+  /** Work mode: camera flies in front-on so the laptop fills the viewport. */
+  focused?: boolean;
+};
+
+/** Camera framing: spherical offset around a look target, plus an image-space shift. */
+type Frame = {
+  az: number;
+  pol: number;
+  dist: number;
+  target: THREE.Vector3;
+  ox: number;
+  oy: number;
+};
+
+const easeInOutCubic = (x: number) =>
+  x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+export default function MacBook({ focused = false }: MacBookProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const focusedRef = useRef(focused);
+
+  useEffect(() => {
+    focusedRef.current = focused;
+  }, [focused]);
 
   useEffect(() => {
     const mount = mountRef.current!;
     const width = mount.clientWidth;
     const height = mount.clientHeight;
     const isMobile = window.matchMedia('(max-width: 1023px)').matches;
+    const isLg = () => window.innerWidth >= 1024;
     let disposed = false;
 
     mount.style.position = 'relative';
@@ -74,18 +98,124 @@ export default function MacBook() {
     const scene = new THREE.Scene();
     scene.environment = envMap;
 
-    const camera = new THREE.PerspectiveCamera(42, width / Math.max(height, 1), 0.1, 100);
-    camera.position.set(0.15, 1.55, 4.15);
+    const camera = new THREE.PerspectiveCamera(38, width / Math.max(height, 1), 0.1, 100);
+    camera.position.set(2.4, 1.8, 4.2);
 
     const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.minDistance = 2.6;
-    controls.maxDistance = 9;
-    controls.target.set(0, 0.72, 0);
-    controls.maxPolarAngle = Math.PI * 0.72;
+    controls.enableDamping = false;
+    controls.enableZoom = false;
+    controls.enablePan = false;
+    controls.target.set(0, 0.7, 0);
+    controls.minPolarAngle = Math.PI * 0.28;
+    controls.maxPolarAngle = Math.PI * 0.62;
+    controls.minAzimuthAngle = -Math.PI * 0.45;
+    controls.maxAzimuthAngle = Math.PI * 0.45;
     controls.enabled = !isMobile;
     controls.update();
+
+    // Preferred hero 3/4 view.
+    const VIEW_AZIMUTH = 0.48;
+    const VIEW_POLAR = 1.15;
+    // Work view: square-on to the laptop, looking slightly down onto the keyboard.
+    const WORK_POLAR = 1.36;
+    const MODEL_YAW = -0.22;
+
+    let modelReady = false;
+    const sphere = new THREE.Sphere(new THREE.Vector3(0, 0.7, 0), 2.2);
+    // Oriented corners of the open laptop (world space), for tight work framing.
+    let corners: THREE.Vector3[] = [];
+
+    const viewSize = () => ({
+      w: Math.max(mount.clientWidth, 1),
+      h: Math.max(mount.clientHeight, 1),
+    });
+    const tanHalfV = () => Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+
+    const placeCamera = (cam: THREE.PerspectiveCamera, f: Frame) => {
+      cam.position.set(
+        f.target.x + f.dist * Math.sin(f.pol) * Math.sin(f.az),
+        f.target.y + f.dist * Math.cos(f.pol),
+        f.target.z + f.dist * Math.sin(f.pol) * Math.cos(f.az)
+      );
+      cam.lookAt(f.target);
+    };
+
+    /** Hero framing: oversized, parked right of centre so it bleeds off the edge. */
+    const indexFrame = (sway: number): Frame => {
+      const { w, h } = viewSize();
+      const lg = isLg();
+      const rPx = lg ? Math.min(0.42 * w, 0.82 * h) : Math.min(w, h) * 0.61;
+      const dist = (sphere.radius * h) / (2 * rPx * tanHalfV());
+      return {
+        az: VIEW_AZIMUTH + sway,
+        pol: VIEW_POLAR,
+        dist,
+        target: sphere.center.clone(),
+        ox: (lg ? 0.74 : 0.5) * w - w / 2,
+        oy: (lg ? 0.56 : 0.5) * h - h / 2,
+      };
+    };
+
+    /** Work framing: fills the viewport, keyboard sitting on the bottom edge. */
+    const probe = new THREE.PerspectiveCamera();
+    const ndc = new THREE.Vector3();
+    let workCache: { key: string; frame: Frame } | null = null;
+    const workFrame = (): Frame => {
+      const { w, h } = viewSize();
+      const key = `${w}x${h}`;
+      if (workCache?.key === key) return workCache.frame;
+
+      const lg = isLg();
+      const target = sphere.center.clone();
+      probe.fov = camera.fov;
+      probe.aspect = w / h;
+      probe.near = camera.near;
+      probe.far = camera.far;
+      probe.updateProjectionMatrix();
+
+      const extents = (dist: number) => {
+        placeCamera(probe, { az: MODEL_YAW, pol: WORK_POLAR, dist, target, ox: 0, oy: 0 });
+        probe.updateMatrixWorld(true);
+        let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+        for (const c of corners) {
+          ndc.copy(c).project(probe);
+          minX = Math.min(minX, ndc.x);
+          maxX = Math.max(maxX, ndc.x);
+          minY = Math.min(minY, ndc.y);
+          maxY = Math.max(maxY, ndc.y);
+        }
+        return { minX, maxX, minY, maxY };
+      };
+
+      // Desktop: contain (height ~94%, width ~98%). Mobile: fit height, crop sides.
+      const fits = (dist: number) => {
+        const e = extents(dist);
+        const hFill = (e.maxY - e.minY) / (lg ? 1.86 : 1.9);
+        const wFill = lg ? (e.maxX - e.minX) / 1.96 : 0;
+        return Math.max(hFill, wFill) <= 1;
+      };
+      let lo = 0.5;
+      let hi = 40;
+      for (let i = 0; i < 32; i++) {
+        const mid = (lo + hi) / 2;
+        if (fits(mid)) hi = mid;
+        else lo = mid;
+      }
+      const dist = hi;
+      const e = extents(dist);
+      const midX = (e.minX + e.maxX) / 2;
+      const bottom = -0.985; // keyboard front edge hugs the bottom of the viewport
+      const frame: Frame = {
+        az: MODEL_YAW,
+        pol: WORK_POLAR,
+        dist,
+        target,
+        ox: (-midX * w) / 2,
+        oy: (-(bottom - e.minY) * h) / 2,
+      };
+      workCache = { key, frame };
+      return frame;
+    };
 
     scene.add(new THREE.AmbientLight(0xffffff, 0.25));
 
@@ -295,26 +425,31 @@ export default function MacBook() {
         -fittedCenter.z * scale
       );
 
-      const placed = new THREE.Box3().setFromObject(macbook);
-      const placedSize = placed.getSize(new THREE.Vector3());
-      const placedCenter = placed.getCenter(new THREE.Vector3());
-      // Sit the deck a little below center so the open lid has room.
-      const lift = placedSize.y * 0.06;
-      macbook.position.y -= lift;
-      placedCenter.y -= lift;
+      // Oriented bounds (before yaw) of what Work should frame: the open lid plus the
+      // keyboard — the trackpad and front lip are allowed to crop off the bottom.
+      macbook.updateMatrixWorld(true);
+      const local = new THREE.Box3();
+      if (lidGroup) local.expandByObject(lidGroup);
+      fbx.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh && materialName(m) === 'keys') local.expandByObject(m);
+      });
+      if (local.isEmpty()) local.setFromObject(macbook);
+      corners = [];
+      for (const x of [local.min.x, local.max.x])
+        for (const y of [local.min.y, local.max.y])
+          for (const z of [local.min.z, local.max.z]) corners.push(new THREE.Vector3(x, y, z));
 
-      controls.target.copy(placedCenter);
-      const fov = (camera.fov * Math.PI) / 180;
-      const fit = Math.max(placedSize.y, placedSize.x / camera.aspect) * 0.62;
-      const distance = fit / Math.tan(fov / 2);
-      camera.position.set(
-        placedCenter.x + placedSize.x * 0.04,
-        placedCenter.y + placedSize.y * 0.12,
-        placedCenter.z + distance
-      );
-      controls.minDistance = distance * 0.7;
-      controls.maxDistance = distance * 2.2;
-      controls.update();
+      // Slight yaw baked into the model so the default 3/4 view reads like the mock.
+      macbook.rotation.y = MODEL_YAW;
+      macbook.updateMatrixWorld(true);
+      const yaw = new THREE.Matrix4().makeRotationY(MODEL_YAW);
+      corners.forEach((c) => c.applyMatrix4(yaw));
+
+      new THREE.Box3().setFromObject(macbook).getBoundingSphere(sphere);
+      sphere.radius = Math.max(sphere.radius, 0.01);
+      workCache = null;
+      modelReady = true;
 
       lidGroup.rotation.x = LID_CLOSED;
       openedAt = performance.now();
@@ -323,23 +458,86 @@ export default function MacBook() {
     const screenWorldPos = new THREE.Vector3();
     const screenWorldNormal = new THREE.Vector3();
     const camToScreen = new THREE.Vector3();
+    const spherical = new THREE.Spherical();
     let rafId = 0;
+    let userOrbiting = false;
+
+    // Current camera framing + tween state.
+    let cur: Frame | null = null;
+    let tween: { from: Frame; start: number; duration: number } | null = null;
+    let lastFocused = focusedRef.current;
+
+    const startTween = (duration: number) => {
+      if (cur) tween = { from: { ...cur, target: cur.target.clone() }, start: performance.now(), duration };
+    };
+
+    const onControlStart = () => {
+      userOrbiting = true;
+      tween = null;
+    };
+    const onControlEnd = () => {
+      userOrbiting = false;
+      startTween(900);
+    };
+    controls.addEventListener('start', onControlStart);
+    controls.addEventListener('end', onControlEnd);
+
+    const lerpFrame = (a: Frame, b: Frame, k: number): Frame => ({
+      az: a.az + (b.az - a.az) * k,
+      pol: a.pol + (b.pol - a.pol) * k,
+      dist: a.dist + (b.dist - a.dist) * k,
+      target: a.target.clone().lerp(b.target, k),
+      ox: a.ox + (b.ox - a.ox) * k,
+      oy: a.oy + (b.oy - a.oy) * k,
+    });
+
+    const applyFrame = (f: Frame) => {
+      const { w, h } = viewSize();
+      placeCamera(camera, f);
+      controls.target.copy(f.target);
+      // Image-space shift (CSS3DRenderer honours camera.view too).
+      camera.setViewOffset(w, h, -f.ox, -f.oy, w, h);
+    };
 
     const animate = () => {
       rafId = requestAnimationFrame(animate);
+      const now = performance.now();
 
+      let elapsed = 0;
       if (lidGroup && openedAt) {
-        const elapsed = (performance.now() - openedAt) / 1000;
+        elapsed = (now - openedAt) / 1000;
         const progress = Math.min(1, elapsed / 2.5);
         const eased = 1 - Math.pow(1 - progress, 3);
         lidGroup.rotation.x = LID_CLOSED + (LID_OPEN - LID_CLOSED) * eased;
-
-        if (elapsed > 1 && !isMobile) {
-          macbook.rotation.y = Math.sin(elapsed * 0.25) * 0.35;
-        }
       }
 
-      controls.update();
+      const focusedNow = focusedRef.current;
+      controls.enabled = !isMobile && !focusedNow;
+      if (focusedNow !== lastFocused) {
+        lastFocused = focusedNow;
+        userOrbiting = false;
+        startTween(1300);
+      }
+
+      if (modelReady) {
+        const sway = !isMobile && elapsed > 1 ? Math.sin((elapsed - 1) * 0.22) * 0.1 : 0;
+        const goal = focusedNow ? workFrame() : indexFrame(sway);
+
+        if (userOrbiting && cur) {
+          controls.update();
+          spherical.setFromVector3(camera.position.clone().sub(cur.target));
+          cur = { ...cur, az: spherical.theta, pol: spherical.phi };
+        } else if (!cur) {
+          cur = goal;
+        } else if (tween) {
+          const p = Math.min(1, (now - tween.start) / tween.duration);
+          cur = lerpFrame(tween.from, goal, easeInOutCubic(p));
+          if (p >= 1) tween = null;
+        } else {
+          cur = goal;
+        }
+        applyFrame(cur);
+      }
 
       if (lidGroup) {
         screenObject.getWorldPosition(screenWorldPos);
@@ -354,19 +552,22 @@ export default function MacBook() {
     animate();
 
     const onResize = () => {
-      const nextWidth = mount.clientWidth;
-      const nextHeight = mount.clientHeight;
-      camera.aspect = nextWidth / Math.max(nextHeight, 1);
+      const { w, h } = viewSize();
+      renderer.setSize(w, h);
+      cssRenderer.setSize(w, h);
+      camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setSize(nextWidth, nextHeight);
-      cssRenderer.setSize(nextWidth, nextHeight);
+      workCache = null;
     };
-    window.addEventListener('resize', onResize);
+    const ro = new ResizeObserver(onResize);
+    ro.observe(mount);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(rafId);
-      window.removeEventListener('resize', onResize);
+      ro.disconnect();
+      controls.removeEventListener('start', onControlStart);
+      controls.removeEventListener('end', onControlEnd);
       controls.dispose();
       queueMicrotask(() => screenRoot.unmount());
       materials.forEach((material) => material.dispose());
@@ -383,8 +584,8 @@ export default function MacBook() {
   return (
     <div
       ref={mountRef}
-      className="w-full h-full pointer-events-none lg:pointer-events-auto"
-      style={{ cursor: 'grab' }}
+      className="w-full h-full overflow-hidden pointer-events-none lg:pointer-events-auto"
+      style={{ cursor: focused ? 'default' : 'grab' }}
     />
   );
 }

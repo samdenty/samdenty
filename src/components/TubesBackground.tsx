@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { getTheme } from '../theme';
 
 type Orb = {
   x: number;
@@ -38,6 +39,41 @@ export default function TubesBackground() {
     resize();
     window.addEventListener('resize', resize);
 
+    const palettes = {
+      dark: {
+        base: '#0a0a0a',
+        glowFrom: 'rgba(30, 22, 18, 0.9)',
+        glowTo: 'rgba(10, 10, 10, 1)',
+        blend: 'lighter' as GlobalCompositeOperation,
+        orbs: [
+          'rgba(217, 119, 87, 0.22)',
+          'rgba(120, 90, 70, 0.18)',
+          'rgba(217, 119, 87, 0.10)',
+          'rgba(90, 70, 60, 0.16)',
+        ],
+        grid: 'rgba(255, 255, 255, 0.025)',
+        vignette: 'rgba(0,0,0,0.65)',
+        grain: '#fff',
+        fade: 'rgba(0,0,0,0)',
+      },
+      light: {
+        base: '#f3f0eb',
+        glowFrom: 'rgba(255, 248, 240, 0.95)',
+        glowTo: 'rgba(240, 236, 230, 1)',
+        blend: 'source-over' as GlobalCompositeOperation,
+        orbs: [
+          'rgba(232, 140, 100, 0.20)',
+          'rgba(214, 180, 150, 0.22)',
+          'rgba(240, 160, 120, 0.12)',
+          'rgba(200, 175, 155, 0.18)',
+        ],
+        grid: 'rgba(40, 25, 15, 0.045)',
+        vignette: 'rgba(205, 192, 178, 0.45)',
+        grain: '#5a4636',
+        fade: 'rgba(255,240,230,0)',
+      },
+    };
+
     const orbs: Orb[] = [
       { x: 0.22, y: 0.35, vx: 0.00005, vy: 0.00007, r: 520, color: 'rgba(217, 119, 87, 0.22)' },
       { x: 0.78, y: 0.62, vx: -0.00006, vy: 0.00004, r: 600, color: 'rgba(120, 90, 70, 0.18)' },
@@ -60,9 +96,10 @@ export default function TubesBackground() {
     let t = 0;
     const render = () => {
       t += 1;
+      const pal = palettes[getTheme()];
 
       // Base
-      ctx.fillStyle = '#0a0a0a';
+      ctx.fillStyle = pal.base;
       ctx.fillRect(0, 0, width, height);
 
       // Soft vignette gradient behind orbs
@@ -74,14 +111,14 @@ export default function TubesBackground() {
         height * 0.4,
         Math.max(width, height) * 0.8
       );
-      bg.addColorStop(0, 'rgba(30, 22, 18, 0.9)');
-      bg.addColorStop(1, 'rgba(10, 10, 10, 1)');
+      bg.addColorStop(0, pal.glowFrom);
+      bg.addColorStop(1, pal.glowTo);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
 
       // Orbs — additive blend
-      ctx.globalCompositeOperation = 'lighter';
-      for (const orb of orbs) {
+      ctx.globalCompositeOperation = pal.blend;
+      for (const [i, orb] of orbs.entries()) {
         // Float
         orb.x += orb.vx + Math.sin(t * 0.001 + orb.r) * 0.00004;
         orb.y += orb.vy + Math.cos(t * 0.0012 + orb.r) * 0.00004;
@@ -103,15 +140,15 @@ export default function TubesBackground() {
         const cx = px * width;
         const cy = py * height;
         const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, orb.r);
-        grad.addColorStop(0, orb.color);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        grad.addColorStop(0, pal.orbs[i] ?? orb.color);
+        grad.addColorStop(1, pal.fade);
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
       }
       ctx.globalCompositeOperation = 'source-over';
 
       // Grid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+      ctx.strokeStyle = pal.grid;
       ctx.lineWidth = 1;
       const gridSize = 48;
       const offset = (t * 0.15) % gridSize;
@@ -136,7 +173,7 @@ export default function TubesBackground() {
         Math.max(width, height) * 0.75
       );
       vignette.addColorStop(0, 'rgba(0,0,0,0)');
-      vignette.addColorStop(1, 'rgba(0,0,0,0.65)');
+      vignette.addColorStop(1, pal.vignette);
       ctx.fillStyle = vignette;
       ctx.fillRect(0, 0, width, height);
 
@@ -146,7 +183,7 @@ export default function TubesBackground() {
         ctx.save();
         ctx.globalAlpha = grainAlpha;
         const grainCount = Math.floor((width * height) / 6000);
-        ctx.fillStyle = '#fff';
+        ctx.fillStyle = pal.grain;
         for (let i = 0; i < grainCount; i++) {
           const gx = Math.random() * width;
           const gy = Math.random() * height;
@@ -178,7 +215,7 @@ export default function TubesBackground() {
         height: '100%',
         zIndex: 0,
         pointerEvents: 'none',
-        backgroundColor: '#0a0a0a',
+        backgroundColor: 'rgb(var(--canvas))',
       }}
     />
   );

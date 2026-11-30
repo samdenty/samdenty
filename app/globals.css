@@ -2,14 +2,68 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --accent: #d97757;
-  --accent-soft: #e8a58b;
-  --bg: #0a0a0a;
-  --ink-50: #fafaf9;
-  --ink-200: #d6d3d1;
-  --ink-400: #a8a29e;
-  --ink-600: #57534e;
+/* ── Theme tokens ─────────────────────────────────────────────── */
+:root,
+[data-theme='dark'] {
+  --stone-50: 250 250 249;
+  --stone-100: 245 245 244;
+  --stone-200: 231 229 228;
+  --stone-300: 214 211 209;
+  --stone-400: 168 162 158;
+  --stone-500: 120 113 108;
+  --stone-600: 87 83 78;
+  --stone-700: 68 64 60;
+  --stone-800: 41 37 36;
+  --stone-900: 28 25 23;
+  --stone-950: 12 10 9;
+
+  --canvas: 10 10 10;
+  --panel: 15 14 12;
+  --chip: 20 19 17;
+  --chip-hover: 31 29 26;
+  --line: 255 255 255;
+  --accent: 217 119 87;
+  --accent-soft: 232 165 139;
+
+  --shadow-rgb: 0 0 0;
+  --shadow-a: 1;
+  --dock-shadow: 0 10px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --avatar-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), 0 0 0 4px rgba(217, 119, 87, 0.08);
+  color-scheme: dark;
+}
+
+[data-theme='light'] {
+  --stone-50: 20 17 15;
+  --stone-100: 32 28 25;
+  --stone-200: 52 47 43;
+  --stone-300: 72 66 61;
+  --stone-400: 104 97 91;
+  --stone-500: 128 121 115;
+  --stone-600: 160 153 147;
+  --stone-700: 196 190 184;
+  --stone-800: 222 217 211;
+  --stone-900: 236 232 227;
+  --stone-950: 246 243 239;
+
+  --canvas: 243 240 235;
+  --panel: 251 249 246;
+  --chip: 255 255 255;
+  --chip-hover: 246 242 237;
+  --line: 28 25 23;
+  --accent: 201 96 60;
+  --accent-soft: 168 74 44;
+
+  --shadow-rgb: 60 40 25;
+  --shadow-a: 0.32;
+  --dock-shadow: 0 8px 20px rgba(60, 40, 25, 0.12), 0 1px 3px rgba(60, 40, 25, 0.12),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.8);
+  --avatar-shadow: 0 12px 24px rgba(60, 40, 25, 0.18), 0 0 0 4px rgba(201, 96, 60, 0.1);
+  color-scheme: light;
+}
+
+html {
+  background-color: rgb(var(--canvas));
 }
 
 html,
@@ -18,7 +72,6 @@ body {
   font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  background-color: #000;
 }
 
 .font-serif-display {
@@ -33,12 +86,12 @@ body {
 }
 
 ::selection {
-  background-color: var(--accent);
+  background-color: rgb(var(--accent));
   color: #fff;
 }
 
 ::-moz-selection {
-  background-color: var(--accent);
+  background-color: rgb(var(--accent));
   color: #fff;
 }
 
@@ -56,11 +109,12 @@ body {
 .cursor-blink::after {
   content: '';
   display: inline-block;
-  width: 0.55em;
-  height: 1em;
-  margin-left: 0.15em;
-  background: var(--accent);
-  vertical-align: text-bottom;
+  width: 0.06em;
+  height: 0.86em;
+  margin-left: 0.06em;
+  border-radius: 0.03em;
+  background: rgb(var(--accent));
+  vertical-align: -0.1em;
   animation: blink 1.1s steps(2, start) infinite;
 }
 
@@ -84,11 +138,77 @@ body {
   background: transparent;
 }
 .scroll-area::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgb(var(--line) / 0.08);
   border-radius: 3px;
 }
 .scroll-area::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.16);
+  background: rgb(var(--line) / 0.16);
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Layered card shadow, drawn on the card box itself */
+.card-shadow {
+  box-shadow:
+    0 1px 0 rgb(var(--line) / 0.04) inset,
+    0 2px 4px -1px rgb(var(--shadow-rgb) / calc(0.5 * var(--shadow-a))),
+    0 10px 20px -6px rgb(var(--shadow-rgb) / calc(0.45 * var(--shadow-a))),
+    0 28px 48px -16px rgb(var(--shadow-rgb) / calc(0.55 * var(--shadow-a)));
+}
+
+/* Stage behind an open overlay (About / Photos) — ikeacrisp-style recede */
+.stage {
+  transition:
+    filter 0.5s cubic-bezier(0.2, 0, 0, 1),
+    scale 0.5s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.5s cubic-bezier(0.2, 0, 0, 1);
+}
+.stage--behind {
+  filter: blur(20px);
+  scale: 0.9;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.overlay-fill {
+  transition: opacity 0.5s cubic-bezier(0.2, 0, 0, 1);
+}
+.overlay-panel {
+  mask-image: linear-gradient(to bottom, transparent 56px, #000 112px, #000 calc(100% - 56px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 56px, #000 112px, #000 calc(100% - 56px), transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage {
+    transition: filter 0.2s linear, opacity 0.2s linear;
+  }
+  .stage--behind {
+    scale: 1;
+  }
+}
+
+/* UV torch only exists in the dark */
+[data-theme='light'] .uv-torch {
+  display: none;
+}
+
+/* ── Theme distortion wave (View Transitions) ───────────────────── */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(theme-wave) {
+  display: none;
+}
+::view-transition-group(theme-wave),
+::view-transition-new(theme-wave) {
+  animation: none;
+}
+html.theme-waving .theme-wave-canvas {
+  view-transition-name: theme-wave;
 }
 
 /* Curator.io feed — keep embed from blowing out the dark panel */
