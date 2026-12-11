@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import {
   motion,
@@ -11,6 +11,7 @@ import {
 } from 'framer-motion';
 import { Mail, ArrowUpRight, MapPin } from 'lucide-react';
 import { useTheme } from './theme';
+import { usePathname } from 'next/navigation';
 
 const MacBook = dynamic(() => import('./components/MacBook'), { ssr: false });
 const TubesBackground = dynamic(() => import('./components/TubesBackground'), {
@@ -177,7 +178,7 @@ function useTypewriter(words: string[], speed = 70, pause = 1600) {
   return text;
 }
 
-type PageId = 'index' | 'photos' | 'work' | 'about';
+type PageId = 'index' | 'reels' | 'work' | 'about';
 
 const IndexIconOutline = ({ size = 18 }: { size?: number }) => (
   <svg
@@ -226,9 +227,23 @@ const IndexIconFilled = ({ size = 18 }: { size?: number }) => (
 const pages: { id: PageId; label: string }[] = [
   { id: 'index', label: 'Index' },
   { id: 'work', label: 'Work' },
-  { id: 'photos', label: 'Photos' },
+  { id: 'reels', label: 'Reels' },
   { id: 'about', label: 'About' },
 ];
+
+const pageHref = (p: PageId) => (p === 'index' ? '/' : `/${p}`);
+
+function pageFromPath(pathname: string | null): PageId {
+  const seg = (pathname ?? '/').replace(/\/+$/, '').split('/')[1] ?? '';
+  return pages.some((p) => p.id === seg) ? (seg as PageId) : 'index';
+}
+
+const pageTitles: Record<PageId, string> = {
+  index: 'Sam Denty — Software Engineer',
+  work: 'Work — Sam Denty',
+  reels: 'Reels — Sam Denty',
+  about: 'About — Sam Denty',
+};
 
 export default function App() {
   const birthDate = new Date(2002, 10, 21);
@@ -237,7 +252,19 @@ export default function App() {
   const m = today.getMonth() - birthDate.getMonth();
   if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age--;
 
-  const [page, setPage] = useState<PageId>('index');
+  // Each section is a real route (/work, /reels, /about) so it survives reloads and
+  // can be linked to. Switching uses history.pushState, which Next syncs into
+  // usePathname without a server round-trip or remounting anything.
+  const pathname = usePathname();
+  const page = pageFromPath(pathname);
+  const setPage = useCallback((next: PageId) => {
+    const href = pageHref(next);
+    if (window.location.pathname !== href) window.history.pushState(null, '', href);
+  }, []);
+
+  useEffect(() => {
+    document.title = pageTitles[page];
+  }, [page]);
   const theme = useTheme();
   const mouseX = useMotionValue<number | null>(null);
   const typed = useTypewriter([
@@ -256,7 +283,7 @@ export default function App() {
     { href: 'mailto:samddenty@gmail.com', icon: <Mail size={15} />, label: 'Email' },
   ];
 
-  const overlayOpen = page === 'about' || page === 'photos';
+  const overlayOpen = page === 'about' || page === 'reels';
   const working = page === 'work';
 
   useEffect(() => {
@@ -266,7 +293,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [page]);
+  }, [page, setPage]);
 
   const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -313,7 +340,7 @@ export default function App() {
         </div>
       </motion.header>
 
-      {/* Stage — recedes (blur / scale / dim) behind About + Photos */}
+      {/* Stage — recedes (blur / scale / dim) behind About + Reels */}
       <div className={`stage absolute inset-0 ${overlayOpen ? 'stage--behind' : ''}`} aria-hidden={overlayOpen}>
         <TubesBackground />
         <UvTorch />
@@ -507,23 +534,24 @@ export default function App() {
         }`}
       />
 
-      {/* Photos — kept mounted off-screen so Curator stays warm */}
+      {/* Reels — kept mounted off-screen so Curator stays warm */}
       <div
         className={
-          page === 'photos'
+          page === 'reels'
             ? 'overlay-panel no-scrollbar fixed inset-0 z-[35] overflow-y-auto px-6 pb-16 pt-[120px] sm:px-10 lg:px-14'
             : 'pointer-events-none fixed left-0 top-0 z-[-1] h-[80vh] w-[min(100vw,64rem)] overflow-hidden opacity-0'
         }
-        aria-hidden={page !== 'photos'}
+        aria-hidden={page !== 'reels'}
       >
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
-          {page === 'photos' && (
+          {page === 'reels' && (
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-stone-500">Photos</span>
+              <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-stone-500">Reels</span>
               <span className="h-px flex-1 bg-gradient-to-r from-line/15 to-transparent" />
             </div>
           )}
-          <div className="card-shadow overflow-hidden rounded-xl border border-line/[0.06] bg-panel/90 p-2 backdrop-blur-md sm:p-3">
+          {/* Curator's embed assumes a light page, so it always sits on a white card */}
+          <div className="card-shadow overflow-hidden rounded-2xl bg-white p-3 text-[#1c1917] ring-1 ring-black/[0.06] [color-scheme:light] sm:p-4">
             <CuratorFeed />
           </div>
         </div>

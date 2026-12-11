@@ -27,7 +27,7 @@ export default function CuratorFeed() {
   return (
     <div
       id={FEED_ID}
-      className="curator-feed min-h-[180px] [&_a.crt-logo]:!text-stone-600 [&_a.crt-logo]:!text-[10px] [&_a.crt-logo]:!opacity-60"
+      className="curator-feed min-h-[180px] [&_a.crt-logo]:!text-[#78716c] [&_a.crt-logo]:!text-[10px] [&_a.crt-logo]:!opacity-60"
     >
       <a
         href="https://curator.io"

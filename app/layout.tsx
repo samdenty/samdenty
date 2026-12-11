@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { JetBrains_Mono } from 'next/font/google';
 import { Analytics } from '@vercel/analytics/next';
 import Script from 'next/script';
+import App from '@/src/App';
 import 'allo-font';
 import './globals.css';
 
@@ -17,12 +18,16 @@ export const metadata: Metadata = {
   title: 'Sam Denty — Software Engineer',
   description:
     'Software engineer focused on runtimes, devtools and the seams between humans and machines.',
+  metadataBase: new URL('https://samdenty.com'),
   openGraph: {
-    images: ['https://bolt.new/static/og_default.png'],
+    type: 'website',
+    url: '/',
+    siteName: 'Sam Denty',
+    images: [{ url: '/og.jpg', width: 2400, height: 1260, alt: 'Sam Denty — Software Engineer' }],
   },
   twitter: {
     card: 'summary_large_image',
-    images: ['https://bolt.new/static/og_default.png'],
+    images: ['/og.jpg'],
   },
   icons: {
     icon: '/favicon.ico',
@@ -46,7 +51,9 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="bg-canvas">{children}
+      <body className="bg-canvas">
+        <App />
+        {children}
         <Analytics />
       </body>
     </html>
