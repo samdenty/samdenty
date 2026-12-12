@@ -287,7 +287,7 @@ export default function App() {
 
   const overlayOpen = page === 'about' || page === 'reels';
   const working = page === 'work';
-  const [project, setProject] = useState(0);
+  const [project, setProject] = useState<number | undefined>(0);
 
   useEffect(() => {
     if (page === 'index') return;

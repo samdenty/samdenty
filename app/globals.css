@@ -277,9 +277,6 @@ html.theme-changing::view-transition-new(theme-toggle) {
   overscroll-behavior: contain;
 }
 
-.work-row:hover, .work-row[aria-expanded=true] {
-  color: rgb(var(--stone-50));
-}
 
 @media (min-width: 1024px) {
   .work-panel {

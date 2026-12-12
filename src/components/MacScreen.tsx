@@ -10,19 +10,19 @@ export const SCREEN_PX_W = 1280;
 export const SCREEN_PX_H = 800;
 
 // Paint once per selection. Three.js moves the entire display with the lid.
-function paintSky(canvas: HTMLCanvasElement, index: number) {
+function paintSky(canvas: HTMLCanvasElement, scene: (typeof jobs)[number]) {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const { width, height } = canvas;
-  const [night, dusk, glow, sun] = jobs[index].sky;
-  let seed = 8941 + index;
+  const [night, dusk, glow, sun] = scene.sky;
+  let seed = 8941 + scene.landscape;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   }
 
   const horizon = 505;
-  const center = 640 + 160 * Math.sin(index * 2.5);
+  const center = 640 + 160 * Math.sin(scene.landscape * 2.5);
   ctx.save();
   ctx.translate(center, horizon);
   ctx.scale(2.4, 1);
@@ -129,7 +129,7 @@ export default function MacScreen({ index, onPaint }: {
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const job = index === undefined ? null : jobs[index];
-  const scene = index ?? 0;
+  const scene = job ?? jobs.find((entry) => entry.landscape === 0) ?? jobs[0];
   useLayoutEffect(() => {
     if (!canvas.current) return;
     paintSky(canvas.current, scene);
@@ -141,8 +141,8 @@ export default function MacScreen({ index, onPaint }: {
       <canvas ref={canvas} width={SCREEN_PX_W} height={SCREEN_PX_H} />
 
       {job ? (
-        <div key={index} className={styles.title}>
-          {index === 0 && <span className={styles.mark} />}
+        <div key={index} className={styles.title} style={{ fontSize: Math.min(154, 1980 / job.company.length) }}>
+          {job.company === 'Vercel' && <span className={styles.mark} />}
           {job.company}
         </div>
       ) : (
@@ -154,7 +154,7 @@ export default function MacScreen({ index, onPaint }: {
       <div className={styles.footer}>
         <span>{job ? 'Sam Denty' : 'GitHub / @samdenty'}</span>
         <span className={styles.rule} />
-        <span>{job?.project ?? 'Westport, Ireland'}</span>
+        <span>{job ? (job.project === job.company ? job.role : job.project) : 'Westport, Ireland'}</span>
       </div>
       <div className={styles.reflection}><LightTrails /></div>
       <div className={styles.glint} />
