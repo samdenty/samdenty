@@ -1,5 +1,6 @@
 'use client';
 
+import type { Torch } from './reflections';
 import { useEffect, useRef, useState } from 'react';
 
 /*
@@ -118,7 +119,7 @@ function generateDust(): Promise<string> {
   });
 }
 
-export default function UvTorch() {
+export default function UvTorch({ torch }: { torch: React.RefObject<Torch> }) {
   const glowRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [tex, setTex] = useState<string | null>(null);
@@ -142,6 +143,7 @@ export default function UvTorch() {
     const hasHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const glow = glowRef.current!;
+    const light = torch.current;
     const inner = innerRef.current!;
 
     const target = { x: -9999, y: -9999 };
@@ -271,6 +273,10 @@ export default function UvTorch() {
       const breathe = hasHover ? 1 : 0.82 + 0.18 * Math.sin(now / 900);
       opacity += ((visible ? breathe : 0) - opacity) * (1 - Math.exp(-dt * 6));
 
+      light.x = pos.x;
+      light.y = pos.y;
+      light.opacity = opacity;
+
       const gx = pos.x - RADIUS;
       const gy = pos.y - RADIUS;
       glow.style.transform = `translate3d(${gx}px, ${gy}px, 0)`;
@@ -284,13 +290,14 @@ export default function UvTorch() {
     document.documentElement.addEventListener('pointerleave', onLeave);
     window.addEventListener('blur', onLeave);
     return () => {
+      light.opacity = 0;
       cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onMove);
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
     };
-  }, [tex]);
+  }, [tex, torch]);
 
   if (!tex) return null;
 

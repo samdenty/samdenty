@@ -7,6 +7,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { getTheme } from '../theme';
+import { createReflections, type Torch } from './reflections';
 import MacScreen, { SCREEN_PX_W, SCREEN_PX_H } from './MacScreen';
 
 const MODEL_DESKTOP = '/macbook/Highpoly.fbx';
@@ -37,6 +39,7 @@ type MacBookProps = {
   /** Work mode: face the display toward the viewer beside the project list. */
   focused?: boolean;
   project?: number;
+  torch: React.RefObject<Torch>;
 };
 
 /** Camera framing: spherical offset around a look target, plus an image-space shift. */
@@ -52,9 +55,9 @@ type Frame = {
 const easeInOutCubic = (x: number) =>
   x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
-export default function MacBook({ focused = false, project }: MacBookProps) {
+export default function MacBook({ focused = false, project, torch }: MacBookProps) {
   const mountRef = useRef<HTMLDivElement>(null);
-  const displayRoot = useRef<Root | null>(null);
+  const displayRoot = useRef<{ root: Root; paint: (canvas: HTMLCanvasElement) => void } | null>(null);
   const focusedRef = useRef(focused);
 
   useEffect(() => {
@@ -234,6 +237,15 @@ export default function MacBook({ focused = false, project }: MacBookProps) {
     rim.position.set(0, 3, -5);
     scene.add(rim);
 
+    const reflections = createReflections();
+    const spot = new THREE.PointLight(0xff8844, 0, 4, 2);
+    scene.add(spot);
+    const raycaster = new THREE.Raycaster();
+    const cursor = new THREE.Vector2();
+    const localRay = new THREE.Ray();
+    const hit = new THREE.Vector3();
+    const worldToScreen = new THREE.Matrix4();
+
     const macbook = new THREE.Group();
     scene.add(macbook);
 
@@ -339,6 +351,9 @@ export default function MacBook({ focused = false, project }: MacBookProps) {
           material = standard({ color: '#222226', metalness: 0.6, roughness: 0.45 });
       }
 
+      if (material instanceof THREE.MeshStandardMaterial && ['bod', 'metal', 'keys'].includes(name)) {
+        reflections.apply(material, name === 'keys' ? 0.18 : 0.38);
+      }
       material.name = name;
       materials.set(name, material);
       return material;
@@ -353,7 +368,7 @@ export default function MacBook({ focused = false, project }: MacBookProps) {
       screenDiv.style as CSSStyleDeclaration & { webkitBackfaceVisibility?: string }
     ).webkitBackfaceVisibility = 'hidden';
     const screenRoot: Root = createRoot(screenDiv);
-    displayRoot.current = screenRoot;
+    displayRoot.current = { root: screenRoot, paint: reflections.paint };
 
     const screenObject = new CSS3DObject(screenDiv);
     let lidGroup: THREE.Group | null = null;
@@ -547,7 +562,31 @@ export default function MacBook({ focused = false, project }: MacBookProps) {
         screenObject.getWorldPosition(screenWorldPos);
         screenObject.getWorldDirection(screenWorldNormal);
         camToScreen.copy(camera.position).sub(screenWorldPos).normalize();
-        screenDiv.style.visibility = screenWorldNormal.dot(camToScreen) > 0.05 ? 'visible' : 'hidden';
+        const facing = screenWorldNormal.dot(camToScreen);
+        screenDiv.style.visibility = facing > 0.05 ? 'visible' : 'hidden';
+        camera.updateMatrixWorld();
+        worldToScreen.copy(screenObject.matrixWorld).invert();
+        reflections.viewToScreen.multiplyMatrices(worldToScreen, camera.matrixWorld);
+
+        // Project the same smoothed pointer (or touch sweep) onto the tilted glass.
+        const { x, y, opacity } = torch.current;
+        const light = getTheme() === 'dark' ? opacity : 0;
+        spot.intensity = light * 1.1;
+        if (light > 0.001) {
+          cursor.set(2 * x / window.innerWidth - 1, 1 - 2 * y / window.innerHeight);
+          raycaster.setFromCamera(cursor, camera);
+          raycaster.ray.at(Math.max(0, screenWorldPos.distanceTo(camera.position) - 0.9), spot.position);
+          localRay.copy(raycaster.ray).applyMatrix4(worldToScreen);
+          if (localRay.direction.z < -0.00001) {
+            localRay.at(-localRay.origin.z / localRay.direction.z, hit);
+            screenDiv.style.setProperty('--beam-x', `${SCREEN_PX_W / 2 + hit.x}px`);
+            screenDiv.style.setProperty('--beam-y', `${SCREEN_PX_H / 2 - hit.y}px`);
+          }
+        }
+        screenDiv.style.setProperty('--beam', light.toFixed(3));
+        const viewX = reflections.viewToScreen.elements[12];
+        screenDiv.style.setProperty('--shift', `${Math.round(viewX * -0.12)}px`);
+        screenDiv.style.setProperty('--gloss', (0.18 + 0.45 * (1 - facing)).toFixed(3));
       }
 
       renderer.render(scene, camera);
@@ -579,15 +618,17 @@ export default function MacBook({ focused = false, project }: MacBookProps) {
       keysMap.dispose();
       grillMap.dispose();
       cameraMap.dispose();
+      reflections.dispose();
       envMap.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode) mount.removeChild(renderer.domElement);
       if (cssRenderer.domElement.parentNode) mount.removeChild(cssRenderer.domElement);
     };
-  }, []);
+  }, [torch]);
 
   useEffect(() => {
-    displayRoot.current?.render(<MacScreen index={project} />);
+    const display = displayRoot.current;
+    display?.root.render(<MacScreen index={project} onPaint={display.paint} />);
   }, [project]);
 
   return (

@@ -267,6 +267,7 @@ export default function App() {
   useEffect(() => {
     document.title = pageTitles[page];
   }, [page]);
+  const torch = useRef({ x: 0, y: 0, opacity: 0 });
   const mouseX = useMotionValue<number | null>(null);
   const typed = useTypewriter([
     'interfaces',
@@ -353,7 +354,7 @@ export default function App() {
       <div className={`stage absolute inset-0 ${overlayOpen ? 'stage--behind' : ''}`} aria-hidden={overlayOpen}>
         <TubesBackground />
         <LightTrails />
-        <UvTorch />
+        <UvTorch torch={torch} />
 
         <div
           className={`no-scrollbar absolute inset-0 overflow-x-hidden ${
@@ -522,7 +523,7 @@ export default function App() {
                 : 'linear-gradient(to bottom, black 0%, black 80%, transparent 100%)',
             }}
           >
-            <MacBook focused={working} project={working ? project : undefined} />
+            <MacBook torch={torch} focused={working} project={working ? project : undefined} />
           </div>
 
           {working && <Work selected={project} onSelect={setProject} />}

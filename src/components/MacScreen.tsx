@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { jobs } from './jobs';
+import LightTrails from './LightTrails';
 import styles from './MacScreen.module.css';
 
 export const SCREEN_PX_W = 1280;
@@ -122,18 +123,23 @@ function Contributions() {
   );
 }
 
-export default function MacScreen({ index }: { index?: number }) {
+export default function MacScreen({ index, onPaint }: {
+  index?: number;
+  onPaint: (canvas: HTMLCanvasElement) => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const job = index === undefined ? null : jobs[index];
   const scene = index ?? 0;
   useLayoutEffect(() => {
-    if (canvas.current) paintSky(canvas.current, scene);
-  }, [scene]);
+    if (!canvas.current) return;
+    paintSky(canvas.current, scene);
+    onPaint(canvas.current);
+  }, [scene, onPaint]);
 
   return (
     <div className={styles.screen} aria-hidden>
       <canvas ref={canvas} width={SCREEN_PX_W} height={SCREEN_PX_H} />
-      <div className={styles.notch} />
+
       {job ? (
         <div key={index} className={styles.title}>
           {index === 0 && <span className={styles.mark} />}
@@ -150,6 +156,9 @@ export default function MacScreen({ index }: { index?: number }) {
         <span className={styles.rule} />
         <span>{job?.project ?? 'Westport, Ireland'}</span>
       </div>
+      <div className={styles.reflection}><LightTrails /></div>
+      <div className={styles.glint} />
+      <div className={styles.notch} />
     </div>
   );
 }

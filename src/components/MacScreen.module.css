@@ -103,3 +103,22 @@
   width: 100%;
   height: auto;
 }
+
+.reflection, .glint {
+  position: absolute;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+
+.reflection {
+  inset: -20% -55%;
+  transform: translateX(var(--shift, 0px)) scaleX(-1);
+  opacity: var(--gloss, .2);
+  background: linear-gradient(115deg, transparent 26%, #ffdeb766 36%, #fff8 37%, #ffecda29 37.2%, transparent 58%);
+}
+
+.glint {
+  inset: 0;
+  background: radial-gradient(ellipse 410px 360px at var(--beam-x) var(--beam-y), #ffdaa987, #ff88383b 30%, transparent 100%);
+  opacity: var(--beam, 0);
+}
