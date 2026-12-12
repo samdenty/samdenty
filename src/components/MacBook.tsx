@@ -34,8 +34,9 @@ function configureTexture(texture: THREE.Texture, color = true) {
 }
 
 type MacBookProps = {
-  /** Work mode: camera flies in front-on so the laptop fills the viewport. */
+  /** Work mode: face the display toward the viewer beside the project list. */
   focused?: boolean;
+  project?: number;
 };
 
 /** Camera framing: spherical offset around a look target, plus an image-space shift. */
@@ -51,8 +52,9 @@ type Frame = {
 const easeInOutCubic = (x: number) =>
   x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
-export default function MacBook({ focused = false }: MacBookProps) {
+export default function MacBook({ focused = false, project }: MacBookProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const displayRoot = useRef<Root | null>(null);
   const focusedRef = useRef(focused);
 
   useEffect(() => {
@@ -117,7 +119,7 @@ export default function MacBook({ focused = false }: MacBookProps) {
     const VIEW_AZIMUTH = 0.48;
     const VIEW_POLAR = 1.15;
     // Work view: square-on to the laptop, looking slightly down onto the keyboard.
-    const WORK_POLAR = 1.36;
+    const WORK_POLAR = 1.27;
     const MODEL_YAW = -0.22;
 
     let modelReady = false;
@@ -157,7 +159,7 @@ export default function MacBook({ focused = false }: MacBookProps) {
       };
     };
 
-    /** Work framing: fills the viewport, keyboard sitting on the bottom edge. */
+    /** Work framing: reserve space for the project list beside or below the lid. */
     const probe = new THREE.PerspectiveCamera();
     const ndc = new THREE.Vector3();
     let workCache: { key: string; frame: Frame } | null = null;
@@ -188,11 +190,11 @@ export default function MacBook({ focused = false }: MacBookProps) {
         return { minX, maxX, minY, maxY };
       };
 
-      // Desktop: contain (height ~94%, width ~98%). Mobile: fit height, crop sides.
+      // Reserve the lower half for readable experience rows on small screens.
       const fits = (dist: number) => {
         const e = extents(dist);
-        const hFill = (e.maxY - e.minY) / (lg ? 1.86 : 1.9);
-        const wFill = lg ? (e.maxX - e.minX) / 1.96 : 0;
+        const hFill = (e.maxY - e.minY) / (lg ? 1.62 : Math.max(0.25, 0.96 - 160 / h));
+        const wFill = (e.maxX - e.minX) / (lg ? 1.21 : 1.74);
         return Math.max(hFill, wFill) <= 1;
       };
       let lo = 0.5;
@@ -205,13 +207,13 @@ export default function MacBook({ focused = false }: MacBookProps) {
       const dist = hi;
       const e = extents(dist);
       const midX = (e.minX + e.maxX) / 2;
-      const bottom = -0.985; // keyboard front edge hugs the bottom of the viewport
+      const bottom = lg ? -(e.maxY - e.minY) / 2 - 0.12 : 0.04;
       const frame: Frame = {
         az: MODEL_YAW,
         pol: WORK_POLAR,
         dist,
         target,
-        ox: (-midX * w) / 2,
+        ox: ((lg ? 0.205 : -0.055) - midX / 2) * w,
         oy: (-(bottom - e.minY) * h) / 2,
       };
       workCache = { key, frame };
@@ -254,7 +256,7 @@ export default function MacBook({ focused = false }: MacBookProps) {
       let material: THREE.Material;
       switch (name) {
         case 'bod':
-          material = standard({ color: '#3a3b3f', metalness: 1, roughness: 0.34 });
+          material = standard({ color: '#303136', metalness: 1, roughness: 0.42, envMapIntensity: 0.48 });
           break;
         case 'chrome':
           material = standard({ color: '#6e6f73', metalness: 1, roughness: 0.18 });
@@ -278,7 +280,8 @@ export default function MacBook({ focused = false }: MacBookProps) {
         case 'keys':
           material = standard({
             map: keysMap,
-            color: '#ffffff',
+            color: '#c4c6cf',
+            envMapIntensity: 0.32,
             metalness: 0.04,
             roughness: 0.55,
           });
@@ -350,7 +353,7 @@ export default function MacBook({ focused = false }: MacBookProps) {
       screenDiv.style as CSSStyleDeclaration & { webkitBackfaceVisibility?: string }
     ).webkitBackfaceVisibility = 'hidden';
     const screenRoot: Root = createRoot(screenDiv);
-    screenRoot.render(<MacScreen />);
+    displayRoot.current = screenRoot;
 
     const screenObject = new CSS3DObject(screenDiv);
     let lidGroup: THREE.Group | null = null;
@@ -513,7 +516,7 @@ export default function MacBook({ focused = false }: MacBookProps) {
       }
 
       const focusedNow = focusedRef.current;
-      controls.enabled = !isMobile && !focusedNow;
+      controls.enabled = isLg() && !focusedNow;
       if (focusedNow !== lastFocused) {
         lastFocused = focusedNow;
         userOrbiting = false;
@@ -570,6 +573,7 @@ export default function MacBook({ focused = false }: MacBookProps) {
       controls.removeEventListener('start', onControlStart);
       controls.removeEventListener('end', onControlEnd);
       controls.dispose();
+      displayRoot.current = null;
       queueMicrotask(() => screenRoot.unmount());
       materials.forEach((material) => material.dispose());
       keysMap.dispose();
@@ -581,6 +585,10 @@ export default function MacBook({ focused = false }: MacBookProps) {
       if (cssRenderer.domElement.parentNode) mount.removeChild(cssRenderer.domElement);
     };
   }, []);
+
+  useEffect(() => {
+    displayRoot.current?.render(<MacScreen index={project} />);
+  }, [project]);
 
   return (
     <div

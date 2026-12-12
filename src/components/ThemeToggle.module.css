@@ -1,0 +1,79 @@
+.track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 76px;
+  height: 34px;
+  padding: 0 13px;
+  color: rgb(var(--stone-100));
+  border-radius: 999px;
+  background:
+    linear-gradient(150deg, #fff2, transparent 38%, transparent 62%, #ffe1c81f),
+    rgb(var(--chip) / 0.5);
+  backdrop-filter: blur(12px);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--line) / 0.24),
+    inset 0 2px 5px #27190930,
+    0 1px 3px #160e061a;
+}
+
+.track:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 4px;
+}
+
+.lens {
+  position: absolute;
+  left: 3px;
+  width: 36px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background:
+    linear-gradient(148deg, #fff7, #fff1 22%, transparent 43%, #25170712 65%, #ffe7ce55 85%, transparent),
+    rgb(var(--chip-hover) / 0.64);
+  box-shadow:
+    inset 0 0 0 1px rgb(var(--line) / 0.22),
+    inset 1px 1px 1px #fff9,
+    inset -1px -1px 1px #ffe4c5cc,
+    inset 0 2px 5px #26160455,
+    0 1px 5px #170e0640;
+}
+
+:global(html.theme-changing) .track {
+  view-transition-name: theme-toggle;
+}
+
+.track[aria-checked='false'] .lens {
+  background-color: #b7a99a50;
+  box-shadow:
+    inset 0 0 0 1px #58463557,
+    inset 1px 1px 2px #49342266,
+    inset -1px -1px 2px white,
+    0 1px 4px #3a28194d;
+}
+
+.track[aria-checked='true']:hover .lens {
+  filter: brightness(1.1);
+}
+
+.flare {
+  position: absolute;
+  inset: -55px;
+  pointer-events: none;
+  background: radial-gradient(closest-side, #fff4da, #ffd39652 30%, transparent);
+}
+
+.lens svg {
+  position: relative;
+  overflow: visible;
+}
+
+.eclipse {
+  fill: #191510;
+  stroke: #ffe4b9;
+  stroke-width: 1.2;
+  filter: drop-shadow(0 0 3px #ffcd84);
+}

@@ -1,0 +1,105 @@
+.screen {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #fff;
+  background: #070816;
+  border-radius: 22px 22px 0 0;
+  font-family: 'Allo', system-ui, sans-serif;
+}
+
+.notch {
+  position: absolute;
+  left: 42%;
+  top: 0;
+  width: 16%;
+  height: 32px;
+  background: #030305;
+  border-radius: 0 0 18px 18px;
+}
+
+.title {
+  position: absolute;
+  inset: 0 0 28%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  font-size: 154px;
+  font-weight: 650;
+  letter-spacing: -.055em;
+  text-shadow: 0 6px 38px #1a071055;
+  animation: rise .5s ease-out;
+}
+
+.mark {
+  width: 132px;
+  height: 114px;
+  background: white;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.footer {
+  position: absolute;
+  inset: auto 54px 42px;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  font: 500 21px var(--font-mono), monospace;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+}
+
+.rule {
+  flex: 1;
+  height: 1px;
+  background: #fff5;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(28px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title { animation: none; }
+}
+
+.clock {
+  position: absolute;
+  inset: 14% 0 auto;
+  display: grid;
+  justify-items: center;
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -.025em;
+  text-shadow: 0 4px 24px #16082466;
+}
+
+.clock time {
+  font: 600 210px/1 system-ui, sans-serif;
+  letter-spacing: -.055em;
+  font-variant-numeric: tabular-nums;
+}
+
+.activity {
+  position: absolute;
+  inset: auto 72px 100px;
+  padding: 18px 30px 12px;
+  background: rgb(7 8 22 / 78%);
+  border: 2px solid #ffffff30;
+  border-radius: 32px;
+  backdrop-filter: blur(20px);
+  opacity: 0;
+  transition: opacity .4s;
+}
+
+.activity[data-loaded='true'] {
+  opacity: 1;
+}
+
+.activity img {
+  display: block;
+  width: 100%;
+  height: auto;
+}

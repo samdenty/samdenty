@@ -1,19 +1,17 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import './curator.css';
 
 const SCRIPT_ID = 'curator-feed-script';
 const SCRIPT_SRC =
   'https://cdn.curator.io/published/cc99f4cd-6b9b-4e34-93b5-cdd2b3dc5e0d.js';
 const FEED_ID = 'curator-feed-default-feed-layout';
 
-export default function CuratorFeed() {
-  const mounted = useRef(false);
+export default function CuratorFeed({ active }: { active: boolean }) {
+  const feedRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (mounted.current) return;
-    mounted.current = true;
-
     if (document.getElementById(SCRIPT_ID)) return;
 
     const script = document.createElement('script');
@@ -24,8 +22,41 @@ export default function CuratorFeed() {
     document.body.appendChild(script);
   }, []);
 
+  useEffect(() => {
+    const feed = feedRef.current;
+    if (!active || !feed || !('IntersectionObserver' in window)) return;
+
+    // Curator owns pagination and may replace the button after a filter change.
+    let button: HTMLButtonElement | null = null;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting && entry.target === button && !button.disabled &&
+            button.getAttribute('aria-busy') !== 'true' && button.offsetHeight) {
+          button.click();
+        }
+      }
+    }, { root: feed.closest('.overlay-panel'), rootMargin: '0px 0px 500px' });
+
+    function watchButton() {
+      const next = feedRef.current?.querySelector<HTMLButtonElement>('button.crt-load-more') ?? null;
+      if (button === next) return;
+      observer.disconnect();
+      button = next;
+      if (button) observer.observe(button);
+    }
+
+    const mutations = new MutationObserver(watchButton);
+    mutations.observe(feed, { childList: true, subtree: true });
+    watchButton();
+    return () => {
+      mutations.disconnect();
+      observer.disconnect();
+    };
+  }, [active]);
+
   return (
     <div
+      ref={feedRef}
       id={FEED_ID}
       className="curator-feed min-h-[180px] [&_a.crt-logo]:!text-[#78716c] [&_a.crt-logo]:!text-[10px] [&_a.crt-logo]:!opacity-60"
     >

@@ -10,7 +10,9 @@ import {
   type MotionValue,
 } from 'framer-motion';
 import { Mail, ArrowUpRight, MapPin } from 'lucide-react';
-import { useTheme } from './theme';
+import Work from './components/Work';
+import Activity from './components/Activity';
+import LightTrails from './components/LightTrails';
 import { usePathname } from 'next/navigation';
 
 const MacBook = dynamic(() => import('./components/MacBook'), { ssr: false });
@@ -26,7 +28,7 @@ const FlipAvatar = dynamic(() => import('./components/FlipAvatar'), {
 const UvTorch = dynamic(() => import('./components/UvTorch'), { ssr: false });
 const ThemeToggle = dynamic(() => import('./components/ThemeToggle'), {
   ssr: false,
-  loading: () => <div className="h-[32px] w-[58px]" />,
+  loading: () => <div className="h-[34px] w-[76px]" />,
 });
 
 const XIcon = ({ size = 14 }: { size?: number }) => (
@@ -146,9 +148,9 @@ const marqueeItems = [
   'Edge Functions',
 ];
 
-function useTypewriter(words: string[], speed = 70, pause = 1600) {
+function useTypewriter(words: string[], speed = 70, pause = 3000) {
   const [index, setIndex] = useState(0);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(words[0]);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
@@ -265,7 +267,6 @@ export default function App() {
   useEffect(() => {
     document.title = pageTitles[page];
   }, [page]);
-  const theme = useTheme();
   const mouseX = useMotionValue<number | null>(null);
   const typed = useTypewriter([
     'interfaces',
@@ -285,6 +286,7 @@ export default function App() {
 
   const overlayOpen = page === 'about' || page === 'reels';
   const working = page === 'work';
+  const [project, setProject] = useState(0);
 
   useEffect(() => {
     if (page === 'index') return;
@@ -301,14 +303,21 @@ export default function App() {
     <div className="fixed inset-0 overflow-hidden bg-canvas text-stone-100">
       {/* Top nav — sits above the stage so it never blurs */}
       <motion.header
-        className="fixed inset-x-0 top-0 z-40 grid h-[72px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-8 lg:px-10"
+        className="fixed inset-x-0 top-0 z-40 grid h-[72px] grid-cols-[auto_1fr] sm:grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 sm:px-8 lg:px-10"
         initial={{ opacity: 0, y: -10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease }}
       >
-        <div aria-hidden />
+        <button
+          type="button"
+          aria-label="Sam Denty home"
+          onClick={() => setPage('index')}
+          className="hidden justify-self-start text-[26px] font-semibold leading-none tracking-[-.055em] sm:block"
+        >
+          sd<span className="text-accent">.</span>
+        </button>
         <nav
-          className="flex h-8 items-center gap-0.5 rounded-[10px] px-0.5 backdrop-blur-[10px]"
+          className="flex items-center gap-0.5 rounded-full border border-line/10 bg-chip/60 p-1 shadow-sm backdrop-blur-xl"
           aria-label="Sections"
         >
           {pages.map((p) => {
@@ -320,8 +329,8 @@ export default function App() {
                 aria-label={p.label}
                 aria-pressed={active}
                 onClick={() => setPage(active && p.id !== 'index' ? 'index' : p.id)}
-                className={`relative inline-flex h-[30px] items-center justify-center rounded-[7px] px-2.5 text-[14px] leading-none tracking-[-0.01em] outline-none transition-opacity focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-line/55 ${
-                  active ? 'text-stone-100 opacity-100' : 'text-stone-400 opacity-60 hover:opacity-100'
+                className={`relative inline-flex h-8 items-center justify-center rounded-full px-2 max-[360px]:px-1 sm:px-4 text-[14px] leading-none tracking-[-0.01em] outline-none transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-0 focus-visible:outline-line/55 ${
+                  active ? 'bg-line/10 text-stone-50 shadow-sm' : 'text-stone-400 hover:text-stone-100'
                 }`}
               >
                 {p.id === 'index' ? (
@@ -343,6 +352,7 @@ export default function App() {
       {/* Stage — recedes (blur / scale / dim) behind About + Reels */}
       <div className={`stage absolute inset-0 ${overlayOpen ? 'stage--behind' : ''}`} aria-hidden={overlayOpen}>
         <TubesBackground />
+        <LightTrails />
         <UvTorch />
 
         <div
@@ -352,32 +362,26 @@ export default function App() {
         >
           {/* Left column */}
           <section
-            className={`relative z-10 flex w-full flex-col px-6 pb-12 pt-[96px] transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-10 lg:absolute lg:inset-y-0 lg:left-0 lg:w-[46%] lg:max-w-[660px] lg:overflow-y-auto lg:pb-10 lg:pl-16 lg:pr-10 lg:pt-[72px] no-scrollbar ${
+            inert={working}
+            className={`relative z-10 flex w-full flex-col px-6 pb-12 pt-[112px] transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-10 lg:absolute lg:inset-y-0 lg:left-0 lg:w-[48%] lg:overflow-y-auto lg:pb-10 lg:pl-[6vw] lg:pr-6 lg:pt-[72px] no-scrollbar ${
               working ? 'pointer-events-none -translate-x-6 opacity-0 blur-sm' : ''
             }`}
           >
             <div className="mx-auto flex w-full max-w-xl flex-col lg:mx-0 lg:my-auto lg:py-6">
-              {/* Identity + socials share one row so everything hangs off the same left edge */}
+              {/* Identity */}
               <motion.div
-                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5"
+                className="flex items-center"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, ease }}
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  <FlipAvatar size={52} />
+                  <FlipAvatar size={56} />
                   <div className="flex min-w-0 flex-col justify-center gap-2">
-                    <div className="flex h-3 items-center gap-2.5">
-                      <span className="font-mono text-[11px] uppercase leading-none tracking-[0.22em] text-stone-500">
+                    <div className="flex items-center gap-3">
+                      <span className="text-xl font-semibold leading-none tracking-[-.035em] text-stone-50">
                         Sam Denty
                       </span>
-                      <a
-                        href="mailto:samddenty@gmail.com"
-                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase leading-none tracking-[0.18em] text-accent transition-colors hover:text-accent-soft"
-                      >
-                        Say hi
-                        <ArrowUpRight size={11} className="translate-y-[-0.5px]" />
-                      </a>
                     </div>
                     <div className="flex h-[13px] items-center gap-1.5 text-[13px] leading-none text-stone-400">
                       <a
@@ -412,8 +416,53 @@ export default function App() {
                   </div>
                 </div>
 
+              </motion.div>
+
+              {/* Headline */}
+              <motion.h1
+                className="hero-title mt-9 text-stone-50"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15, duration: 0.7, ease }}
+              >
+                I build
+                <span className="hero-word">
+                  <span className="cursor-blink">{typed || ' '}</span>
+                </span>
+              </motion.h1>
+
+              <motion.p
+                className="mt-5 max-w-[42ch] text-[16px] leading-[1.6] tracking-[-.01em] text-stone-300 sm:text-[17px]"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.3, duration: 0.6, ease }}
+              >
+                Software engineer focused on runtimes, devtools and the seams between humans and
+                machines.
+              </motion.p>
+
+              <motion.div
+                className="mt-7 flex flex-wrap items-center gap-6"
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.4, duration: 0.6, ease }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setPage('work')}
+                  className="group inline-flex items-center gap-3 rounded-full bg-stone-50 px-5 py-3 text-sm font-medium text-canvas transition-transform hover:-translate-y-0.5 active:scale-95"
+                >
+                  View work
+                  <ArrowUpRight size={16} className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                </button>
+                <a href="mailto:samddenty@gmail.com" className="inline-flex items-center gap-2 text-sm font-medium text-stone-200 transition-colors hover:text-accent">
+                  Say hi <ArrowUpRight size={15} />
+                </a>
+              </motion.div>
+
+              <div className="mt-6">
                 <div
-                  className="flex shrink-0 items-center gap-2"
+                  className="flex w-fit items-center gap-2.5"
                   onMouseMove={(e) => mouseX.set(e.clientX)}
                   onMouseLeave={() => mouseX.set(null)}
                 >
@@ -423,58 +472,20 @@ export default function App() {
                     </DockButton>
                   ))}
                 </div>
-              </motion.div>
+              </div>
 
-              {/* Headline */}
-              <motion.h1
-                className="mt-10 font-serif-display text-[48px] font-light leading-[0.98] text-stone-50 sm:text-[60px] lg:text-[68px]"
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.15, duration: 0.7, ease }}
-              >
-                I build
-                <span className="block italic text-accent">
-                  <span className="cursor-blink">{typed || ' '}</span>
-                </span>
-              </motion.h1>
-
-              <motion.p
-                className="mt-6 max-w-[46ch] text-[15px] leading-[1.65] text-stone-300"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3, duration: 0.6, ease }}
-              >
-                Software engineer focused on runtimes, devtools and the seams between humans and
-                machines.
-              </motion.p>
-
-              {/* Strava */}
               <motion.div
-                className="mt-11"
+                className="-mx-3 mt-10 sm:mx-0"
                 initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5, duration: 0.6, ease }}
               >
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-[10px] uppercase leading-none tracking-[0.3em] text-stone-500">
-                    Off the keyboard
-                  </span>
-                  <span className="h-px flex-1 bg-gradient-to-r from-line/15 to-transparent" />
-                </div>
-                <div className="card-shadow mt-3.5 overflow-hidden rounded-xl border border-line/[0.06] bg-panel">
-                  <iframe
-                    key={theme}
-                    src={`https://strava-widget.com/embed/98712875?theme=${theme}`}
-                    frameBorder="0"
-                    className="block h-[200px] w-full"
-                    title="Strava activity"
-                  />
-                </div>
+                <Activity />
               </motion.div>
 
               {/* Tech marquee */}
               <motion.div
-                className="relative mt-7 w-full overflow-hidden"
+                className="relative mt-6 w-full overflow-hidden"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.7, duration: 0.8 }}
@@ -484,7 +495,7 @@ export default function App() {
                     'linear-gradient(to right, transparent, black 8%, black 92%, transparent)',
                 }}
               >
-                <div className="marquee-track flex w-max gap-8 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.18em] text-stone-600">
+                <div className="marquee-track flex w-max gap-8 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.12em] text-stone-400">
                   {[...marqueeItems, ...marqueeItems].map((w, i) => (
                     <span key={i} className="inline-flex items-center gap-8">
                       {w}
@@ -500,7 +511,7 @@ export default function App() {
               On mobile it's a soft, blurred backdrop behind the hero until Work. */}
           <div
             className={`fixed inset-0 transition-[filter,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              working ? 'z-[5]' : 'z-0 max-lg:opacity-70 max-lg:blur-[4px]'
+              working ? 'work-laptop z-[5]' : 'z-0 max-lg:opacity-20 max-lg:blur-[5px]'
             }`}
             style={{
               maskImage: working
@@ -511,11 +522,13 @@ export default function App() {
                 : 'linear-gradient(to bottom, black 0%, black 80%, transparent 100%)',
             }}
           >
-            <MacBook focused={working} />
+            <MacBook focused={working} project={working ? project : undefined} />
           </div>
 
+          {working && <Work selected={project} onSelect={setProject} />}
+
           <motion.div
-            className="pointer-events-none fixed bottom-6 right-6 z-10 hidden items-center gap-2 font-mono text-[10px] uppercase tracking-[0.22em] text-stone-500 lg:flex"
+            className="pointer-events-none fixed bottom-8 right-10 z-10 hidden items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-stone-400 lg:flex"
             initial={{ opacity: 0 }}
             animate={{ opacity: working ? 0 : 1 }}
             transition={{ delay: working ? 0 : 1.2, duration: 0.6 }}
@@ -546,14 +559,11 @@ export default function App() {
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-4">
           {page === 'reels' && (
             <div className="flex items-center gap-3">
-              <span className="font-mono text-[10px] uppercase tracking-[0.3em] text-stone-500">Reels</span>
+              <h1 className="hero-word text-5xl sm:text-6xl">Reels</h1>
               <span className="h-px flex-1 bg-gradient-to-r from-line/15 to-transparent" />
             </div>
           )}
-          {/* Curator's embed assumes a light page, so it always sits on a white card */}
-          <div className="card-shadow overflow-hidden rounded-2xl bg-white p-3 text-[#1c1917] ring-1 ring-black/[0.06] [color-scheme:light] sm:p-4">
-            <CuratorFeed />
-          </div>
+          <CuratorFeed active={page === 'reels'} />
         </div>
       </div>
 
@@ -566,13 +576,17 @@ export default function App() {
           transition={{ duration: 0.5, ease: [0.2, 0, 0, 1] }}
         >
           <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-            <h1 className="font-serif-display text-[40px] font-light leading-[0.98] text-stone-50 sm:text-[52px]">
-              About
+            <FlipAvatar size={84} />
+            <h1 className="text-5xl font-medium tracking-[-.06em] text-stone-50 sm:text-7xl">
+              Sam <span className="hero-word !inline">Denty</span>
             </h1>
             <p className="text-[15px] leading-[1.65] text-stone-300">
               Software engineer focused on runtimes, developer tools, and the seams between humans
               and machines. Based in Westport, Ireland.
             </p>
+            <a className="inline-flex w-fit items-center gap-2 text-accent hover:underline" href="mailto:samddenty@gmail.com">
+              samddenty@gmail.com <ArrowUpRight size={16} />
+            </a>
           </div>
         </motion.section>
       )}

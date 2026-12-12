@@ -1,0 +1,118 @@
+/* Sam Denty · Curator.io mosaic */
+.crt-widget.crt-mosaic {
+  --feed-ink: rgb(var(--stone-100, 245 245 244));
+  --feed-tint: rgb(var(--line, 255 255 255) / .08);
+  --feed-edge: rgb(var(--line, 255 255 255) / .14);
+  --feed-accent: rgb(var(--accent, 249 149 104));
+  width: 100%;
+  color: var(--feed-ink);
+  font-family: inherit;
+}
+
+.crt-widget.crt-mosaic :is(.crt-feed, .crt-filter, .crt-panel, .crt-grid) {
+  background: transparent !important;
+}
+
+.crt-widget.crt-mosaic .crt-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 4px 5px 16px;
+  margin: 0;
+}
+
+.crt-widget.crt-mosaic .crt-filter-label {
+  display: none;
+}
+
+.crt-widget.crt-mosaic .crt-sources li {
+  margin: 0 !important;
+  padding: 0;
+}
+
+.crt-widget.crt-mosaic :is(.crt-sources li a, button.crt-load-more) {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px !important;
+  min-height: 38px;
+  background: var(--feed-tint) !important;
+  color: var(--feed-ink) !important;
+  border: 1px solid var(--feed-edge) !important;
+  border-radius: 999px !important;
+  font: 500 14px/1.2 'Allo', system-ui, sans-serif !important;
+  text-decoration: none !important;
+  transition: background .2s, color .2s;
+}
+
+.crt-widget.crt-mosaic .crt-sources li a svg {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  fill: currentColor;
+}
+
+.crt-widget.crt-mosaic :is(.crt-sources li.active a, .crt-sources li a:hover, button.crt-load-more:hover) {
+  background: var(--feed-ink) !important;
+  color: rgb(var(--canvas, 10 10 10)) !important;
+}
+
+.crt-widget.crt-mosaic :is(a, button):focus-visible {
+  outline: 2px solid var(--feed-accent);
+  outline-offset: 2px;
+}
+
+/* Curator calculates the tile positions. Keep the gutters inside each tile. */
+.crt-widget.crt-mosaic article.crt-post {
+  box-sizing: border-box;
+  padding: 5px !important;
+  background: transparent !important;
+}
+
+.crt-widget.crt-mosaic .crt-post .crt-post-c {
+  overflow: hidden;
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: #171412 !important;
+  box-shadow: 0 0 0 1px var(--feed-edge);
+}
+
+.crt-widget.crt-mosaic .crt-post .crt-post-hover {
+  background: linear-gradient(165deg, #09080755, #100c0ad9 78%) !important;
+  color: #fff !important;
+  backdrop-filter: blur(4px);
+}
+
+.crt-widget.crt-mosaic .crt-post-hover :is(.crt-post-text, .crt-post-footer, a, span, p) {
+  color: #fff !important;
+  font-family: 'Allo', system-ui, sans-serif;
+}
+
+.crt-widget.crt-mosaic .crt-post-hover .crt-post-text {
+  font-size: 15px !important;
+  line-height: 1.45 !important;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .crt-widget.crt-mosaic .crt-grid-post-image {
+    transition: scale .55s cubic-bezier(.2,.7,.2,1);
+  }
+  .crt-widget.crt-mosaic .crt-post:hover .crt-grid-post-image {
+    scale: 1.04;
+  }
+}
+
+@media (max-width: 640px) {
+  .crt-widget.crt-mosaic .crt-sources li a[data-network] {
+    font-size: 0 !important;
+    padding: 0 10px !important;
+    gap: 0;
+  }
+  .crt-widget.crt-mosaic article.crt-post {
+    padding: 3px !important;
+  }
+  .crt-widget.crt-mosaic .crt-post .crt-post-c {
+    border-radius: 12px !important;
+  }
+}
