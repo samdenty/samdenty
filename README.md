@@ -1,4 +1,4 @@
-[![Strava activity over the last six months](https://strava-widget.com/api/widget/98712875.svg?w=850&h=253&theme=dark&accent=2cf576&interactive=0)](https://strava-widget.com)
+<object data="https://strava-widget.com/svg/98712875/850x250,dark,accent-2cf576" type="image/svg+xml" width="850" height="250" aria-label="Interactive Strava activity"></object>
 
 ---
 
