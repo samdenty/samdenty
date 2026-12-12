@@ -7,7 +7,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS3DRenderer, CSS3DObject } from 'three/examples/jsm/renderers/CSS3DRenderer.js';
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { getTheme } from '../theme';
+import { getTheme, subscribeTheme } from '../theme';
 import { createReflections, type Torch } from './reflections';
 import MacScreen, { SCREEN_PX_W, SCREEN_PX_H } from './MacScreen';
 
@@ -37,6 +37,7 @@ function configureTexture(texture: THREE.Texture, color = true) {
 
 type MacBookProps = {
   /** Work mode: face the display toward the viewer beside the project list. */
+  paused: boolean;
   focused?: boolean;
   project?: number;
   torch: React.RefObject<Torch>;
@@ -55,20 +56,26 @@ type Frame = {
 const easeInOutCubic = (x: number) =>
   x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
-export default function MacBook({ focused = false, project, torch }: MacBookProps) {
+export default function MacBook({ focused = false, project, torch, paused }: MacBookProps) {
   const mountRef = useRef<HTMLDivElement>(null);
   const displayRoot = useRef<{ root: Root; paint: (canvas: HTMLCanvasElement) => void } | null>(null);
   const focusedRef = useRef(focused);
+  const pausedRef = useRef(paused);
+  const invalidate = useRef<() => void>(() => {});
 
   useEffect(() => {
     focusedRef.current = focused;
-  }, [focused]);
+    pausedRef.current = paused;
+    invalidate.current();
+  }, [focused, paused]);
 
   useEffect(() => {
     const mount = mountRef.current!;
     const width = mount.clientWidth;
     const height = mount.clientHeight;
-    const isMobile = window.matchMedia('(max-width: 1023px)').matches;
+    const compact = window.matchMedia('(max-width: 1023px), (pointer: coarse)');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const isMobile = compact.matches;
     const isLg = () => window.innerWidth >= 1024;
     let disposed = false;
 
@@ -77,11 +84,11 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
     const renderer = new THREE.WebGLRenderer({
       antialias: !isMobile,
       alpha: true,
-      powerPreference: 'high-performance',
+      powerPreference: isMobile ? 'low-power' : 'high-performance',
     });
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(width, height);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.25 : 2));
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -90,7 +97,9 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
     mount.appendChild(renderer.domElement);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
-    const envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    const room = new RoomEnvironment();
+    const environment = pmrem.fromScene(room, 0.04, 0.1, 100, { size: isMobile ? 128 : 256 });
+    room.dispose();
     pmrem.dispose();
 
     const cssRenderer = new CSS3DRenderer();
@@ -101,7 +110,7 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
     mount.appendChild(cssRenderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.environment = envMap;
+    scene.environment = environment.texture;
 
     const camera = new THREE.PerspectiveCamera(38, width / Math.max(height, 1), 0.1, 100);
     camera.position.set(2.4, 1.8, 4.2);
@@ -115,7 +124,7 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
     controls.maxPolarAngle = Math.PI * 0.62;
     controls.minAzimuthAngle = -Math.PI * 0.45;
     controls.maxAzimuthAngle = Math.PI * 0.45;
-    controls.enabled = !isMobile;
+    controls.enabled = isLg();
     controls.update();
 
     // Preferred hero 3/4 view.
@@ -249,7 +258,9 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
     const macbook = new THREE.Group();
     scene.add(macbook);
 
-    const texLoader = new THREE.TextureLoader();
+    const textures = new THREE.LoadingManager();
+    textures.onLoad = () => invalidate.current();
+    const texLoader = new THREE.TextureLoader(textures);
     const keysMap = texLoader.load('/macbook/kys_x16.jpg');
     const grillMap = texLoader.load('/macbook/gryl.png');
     const cameraMap = texLoader.load('/macbook/cam.png');
@@ -368,7 +379,13 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
       screenDiv.style as CSSStyleDeclaration & { webkitBackfaceVisibility?: string }
     ).webkitBackfaceVisibility = 'hidden';
     const screenRoot: Root = createRoot(screenDiv);
-    displayRoot.current = { root: screenRoot, paint: reflections.paint };
+    displayRoot.current = {
+      root: screenRoot,
+      paint: (canvas) => {
+        reflections.paint(canvas);
+        invalidate.current();
+      },
+    };
 
     const screenObject = new CSS3DObject(screenDiv);
     let lidGroup: THREE.Group | null = null;
@@ -472,6 +489,7 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
 
       lidGroup.rotation.x = LID_CLOSED;
       openedAt = performance.now();
+      invalidate.current();
     });
 
     const screenWorldPos = new THREE.Vector3();
@@ -518,14 +536,20 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
       camera.setViewOffset(w, h, -f.ox, -f.oy, w, h);
     };
 
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-      const now = performance.now();
+    // A stationary mobile laptop needs no frames between interaction and resize.
+    const requestFrame = () => {
+      if (!disposed && !rafId && !pausedRef.current && !document.hidden && modelReady) {
+        rafId = requestAnimationFrame(animate);
+      }
+    };
+    const animate = (now: number) => {
+      rafId = 0;
+      if (pausedRef.current || document.hidden) return;
 
       let elapsed = 0;
       if (lidGroup && openedAt) {
         elapsed = (now - openedAt) / 1000;
-        const progress = Math.min(1, elapsed / 2.5);
+        const progress = reduce.matches ? 1 : Math.min(1, elapsed / 2.5);
         const eased = 1 - Math.pow(1 - progress, 3);
         lidGroup.rotation.x = LID_CLOSED + (LID_OPEN - LID_CLOSED) * eased;
       }
@@ -535,11 +559,12 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
       if (focusedNow !== lastFocused) {
         lastFocused = focusedNow;
         userOrbiting = false;
-        startTween(1300);
+        if (!reduce.matches) startTween(1300);
+        else { cur = null; tween = null; }
       }
 
       if (modelReady) {
-        const sway = !isMobile && elapsed > 1 ? Math.sin((elapsed - 1) * 0.22) * 0.1 : 0;
+        const sway = !compact.matches && !reduce.matches && elapsed > 1 ? Math.sin((elapsed - 1) * 0.22) * 0.1 : 0;
         const goal = focusedNow ? workFrame() : indexFrame(sway);
 
         if (userOrbiting && cur) {
@@ -591,8 +616,20 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
 
       renderer.render(scene, camera);
       if (lidGroup) cssRenderer.render(scene, camera);
+      if (tween || userOrbiting || (!reduce.matches && (elapsed < 2.5 || !compact.matches))) {
+        requestFrame();
+      }
     };
-    animate();
+    invalidate.current = requestFrame;
+    controls.addEventListener('change', requestFrame);
+    renderer.domElement.addEventListener('webglcontextrestored', requestFrame);
+    document.addEventListener('visibilitychange', requestFrame);
+    compact.addEventListener('change', requestFrame);
+    reduce.addEventListener('change', requestFrame);
+    const updates = torch.current.updates;
+    updates.addEventListener('change', requestFrame);
+    const unsubscribe = subscribeTheme(requestFrame);
+    requestFrame();
 
     const onResize = () => {
       const { w, h } = viewSize();
@@ -601,12 +638,21 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       workCache = null;
+      requestFrame();
     };
     const ro = new ResizeObserver(onResize);
     ro.observe(mount);
 
     return () => {
       disposed = true;
+      invalidate.current = () => {};
+      updates.removeEventListener('change', requestFrame);
+      unsubscribe();
+      document.removeEventListener('visibilitychange', requestFrame);
+      compact.removeEventListener('change', requestFrame);
+      reduce.removeEventListener('change', requestFrame);
+      controls.removeEventListener('change', requestFrame);
+      renderer.domElement.removeEventListener('webglcontextrestored', requestFrame);
       cancelAnimationFrame(rafId);
       ro.disconnect();
       controls.removeEventListener('start', onControlStart);
@@ -619,7 +665,7 @@ export default function MacBook({ focused = false, project, torch }: MacBookProp
       grillMap.dispose();
       cameraMap.dispose();
       reflections.dispose();
-      envMap.dispose();
+      environment.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode) mount.removeChild(renderer.domElement);
       if (cssRenderer.domElement.parentNode) mount.removeChild(cssRenderer.domElement);

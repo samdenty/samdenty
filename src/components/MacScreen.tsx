@@ -9,6 +9,24 @@ import styles from './MacScreen.module.css';
 export const SCREEN_PX_W = 1280;
 export const SCREEN_PX_H = 800;
 
+// Reuse a noise tile so switching projects never reads the full wallpaper back from the GPU.
+let grainTile: HTMLCanvasElement | undefined;
+function getGrainTile() {
+  if (grainTile) return grainTile;
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 128;
+  const ctx = tile.getContext('2d')!;
+  const grain = ctx.createImageData(tile.width, tile.height);
+  for (let i = 0; i < grain.data.length; i += 4) {
+    const noise = Math.random() - 0.5;
+    grain.data[i] = grain.data[i + 1] = grain.data[i + 2] = noise > 0 ? 255 : 0;
+    grain.data[i + 3] = Math.abs(noise) * 24;
+  }
+  ctx.putImageData(grain, 0, 0);
+  grainTile = tile;
+  return tile;
+}
+
 // Paint once per selection. Three.js moves the entire display with the lid.
 function paintSky(canvas: HTMLCanvasElement, scene: (typeof jobs)[number]) {
   const ctx = canvas.getContext('2d');
@@ -76,12 +94,11 @@ function paintSky(canvas: HTMLCanvasElement, scene: (typeof jobs)[number]) {
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  const grain = ctx.getImageData(0, 0, width, height);
-  for (let i = 0; i < grain.data.length; i += 4) {
-    const noise = (random() - .5) * 12;
-    for (let c = 0; c < 3; c++) grain.data[i+c] += noise;
+  const grain = ctx.createPattern(getGrainTile(), 'repeat');
+  if (grain) {
+    ctx.fillStyle = grain;
+    ctx.fillRect(0, 0, width, height);
   }
-  ctx.putImageData(grain, 0, 0);
 }
 
 const westportTime = new Intl.DateTimeFormat('en-IE', {

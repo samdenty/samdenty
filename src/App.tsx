@@ -148,12 +148,17 @@ const marqueeItems = [
   'Edge Functions',
 ];
 
-function useTypewriter(words: string[], speed = 70, pause = 3000) {
+const words = ['interfaces', 'developer tools', 'runtimes', 'AI products'];
+
+function Typewriter() {
+  const speed = 70;
+  const pause = 3000;
   const [index, setIndex] = useState(0);
   const [text, setText] = useState(words[0]);
   const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const current = words[index % words.length];
     if (!deleting && text === current) {
       const t = setTimeout(() => setDeleting(true), pause);
@@ -175,9 +180,9 @@ function useTypewriter(words: string[], speed = 70, pause = 3000) {
       deleting ? speed / 2 : speed
     );
     return () => clearTimeout(t);
-  }, [text, deleting, index, words, speed, pause]);
+  }, [text, deleting, index]);
 
-  return text;
+  return <span className="cursor-blink">{text || ' '}</span>;
 }
 
 type PageId = 'index' | 'reels' | 'work' | 'about';
@@ -247,6 +252,12 @@ const pageTitles: Record<PageId, string> = {
   about: 'About — Sam Denty',
 };
 
+function useHasVisited(active: boolean) {
+  const [visited, setVisited] = useState(active);
+  if (active && !visited) setVisited(true);
+  return visited;
+}
+
 export default function App() {
   const birthDate = new Date(2002, 10, 21);
   const today = new Date();
@@ -267,15 +278,8 @@ export default function App() {
   useEffect(() => {
     document.title = pageTitles[page];
   }, [page]);
-  const torch = useRef({ x: 0, y: 0, opacity: 0 });
+  const torch = useRef({ x: 0, y: 0, opacity: 0, updates: new EventTarget() });
   const mouseX = useMotionValue<number | null>(null);
-  const typed = useTypewriter([
-    'interfaces',
-    'developer tools',
-    'runtimes',
-    'AI products',
-  ]);
-
   const socials = [
     { href: 'https://x.com/samdenty', icon: <XIcon size={14} />, label: 'X' },
     { href: 'https://github.com/samdenty', icon: <GithubIcon size={15} />, label: 'GitHub' },
@@ -287,6 +291,8 @@ export default function App() {
 
   const overlayOpen = page === 'about' || page === 'reels';
   const working = page === 'work';
+  const visitedReels = useHasVisited(page === 'reels');
+  const visitedStage = useHasVisited(!overlayOpen);
   const [project, setProject] = useState<number | undefined>(0);
 
   useEffect(() => {
@@ -352,9 +358,9 @@ export default function App() {
 
       {/* Stage — recedes (blur / scale / dim) behind About + Reels */}
       <div className={`stage absolute inset-0 ${overlayOpen ? 'stage--behind' : ''}`} aria-hidden={overlayOpen}>
-        <TubesBackground />
+        <TubesBackground paused={overlayOpen} />
         <LightTrails />
-        <UvTorch torch={torch} />
+        <UvTorch torch={torch} paused={overlayOpen} />
 
         <div
           className={`no-scrollbar absolute inset-0 overflow-x-hidden ${
@@ -364,7 +370,7 @@ export default function App() {
           {/* Left column */}
           <section
             inert={working}
-            className={`relative z-10 flex w-full flex-col px-6 pb-12 pt-[112px] transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-10 lg:absolute lg:inset-y-0 lg:left-0 lg:w-[48%] lg:overflow-y-auto lg:pb-10 lg:pl-[6vw] lg:pr-6 lg:pt-[72px] no-scrollbar ${
+            className={`home-column relative z-10 flex w-full flex-col px-6 pb-12 pt-[112px] transition-[opacity,transform,filter] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-10 lg:absolute lg:inset-y-0 lg:left-0 lg:w-[48%] lg:overflow-y-auto lg:pb-10 lg:pl-[6vw] lg:pr-6 lg:pt-[72px] no-scrollbar ${
               working ? 'pointer-events-none -translate-x-6 opacity-0 blur-sm' : ''
             }`}
           >
@@ -428,7 +434,7 @@ export default function App() {
               >
                 I build
                 <span className="hero-word">
-                  <span className="cursor-blink">{typed || ' '}</span>
+                  {page === 'index' ? <Typewriter /> : words[0]}
                 </span>
               </motion.h1>
 
@@ -481,7 +487,7 @@ export default function App() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5, duration: 0.6, ease }}
               >
-                <Activity />
+                {page === 'index' && <Activity />}
               </motion.div>
 
               {/* Tech marquee */}
@@ -523,7 +529,7 @@ export default function App() {
                 : 'linear-gradient(to bottom, black 0%, black 80%, transparent 100%)',
             }}
           >
-            <MacBook torch={torch} focused={working} project={working ? project : undefined} />
+            {visitedStage && <MacBook paused={overlayOpen} torch={torch} focused={working} project={working ? project : undefined} />}
           </div>
 
           {working && <Work selected={project} onSelect={setProject} />}
@@ -548,12 +554,12 @@ export default function App() {
         }`}
       />
 
-      {/* Reels — kept mounted off-screen so Curator stays warm */}
+      {/* Load Curator on first visit, then keep its filters and pagination. */}
       <div
         className={
           page === 'reels'
             ? 'overlay-panel no-scrollbar fixed inset-0 z-[35] overflow-y-auto px-6 pb-16 pt-[120px] sm:px-10 lg:px-14'
-            : 'pointer-events-none fixed left-0 top-0 z-[-1] h-[80vh] w-[min(100vw,64rem)] overflow-hidden opacity-0'
+            : 'hidden'
         }
         aria-hidden={page !== 'reels'}
       >
@@ -564,7 +570,7 @@ export default function App() {
               <span className="h-px flex-1 bg-gradient-to-r from-line/15 to-transparent" />
             </div>
           )}
-          <CuratorFeed active={page === 'reels'} />
+          {visitedReels && <CuratorFeed active={page === 'reels'} />}
         </div>
       </div>
 

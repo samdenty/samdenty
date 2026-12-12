@@ -1,5 +1,6 @@
 'use client';
 
+import { useTheme } from '../theme';
 import type { Torch } from './reflections';
 import { useEffect, useRef, useState } from 'react';
 
@@ -11,8 +12,8 @@ import { useEffect, useRef, useState } from 'react';
  * - Two full-viewport copies sit inside a 480px window that follows the pointer;
  *   the window's content is counter-translated so the dust stays put on screen
  *   while the radial mask moves over it.
- * - Without hover (phones/tablets) it runs on autopilot, sweeping edge to edge;
- *   a touch drags it and it picks up again from there.
+ * - On phones and tablets a single pre-painted layer sweeps across the screen
+ *   and follows touches.
  * - SVG colour matrices map luminance → alpha and tint it orange; a blurred copy
  *   adds bloom.
  */
@@ -119,7 +120,77 @@ function generateDust(): Promise<string> {
   });
 }
 
-export default function UvTorch({ torch }: { torch: React.RefObject<Torch> }) {
+type Props = { torch: React.RefObject<Torch> };
+
+export default function UvTorch({ torch, paused }: Props & { paused: boolean }) {
+  const theme = useTheme();
+  const [compact, setCompact] = useState(() => matchMedia('(pointer: coarse), (max-width: 1023px)').matches);
+  useEffect(() => {
+    const media = matchMedia('(pointer: coarse), (max-width: 1023px)');
+    const update = () => setCompact(media.matches);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  if (compact) return !paused && theme === 'dark' ? <TouchLight torch={torch} /> : null;
+  return <DesktopLight torch={torch} paused={paused || theme === 'light'} />;
+}
+
+// Bake the glow and dust into one small transparent layer. The idle sweep only
+// moves that layer, without filtering two viewport-sized textures every frame.
+function TouchLight({ torch }: Props) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const random = rand(1121);
+    ctx.clearRect(0, 0, 400, 400);
+    const glow = ctx.createRadialGradient(200, 200, 0, 200, 200, 200);
+    glow.addColorStop(0, '#ff762b30');
+    glow.addColorStop(1, '#ff762b00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, 400, 400);
+    ctx.fillStyle = '#ff9249';
+    for (let i = 0; i < 650; i++) {
+      const x = random() * 400;
+      const y = random() * 400;
+      ctx.globalAlpha = Math.max(0, 1 - Math.hypot(x - 200, y - 200) / 200) * random() * .8;
+      ctx.beginPath();
+      ctx.arc(x, y, .5 + random() ** 6 * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    const light = torch.current;
+    let timer: ReturnType<typeof setTimeout>;
+    function release() {
+      light.opacity = 0;
+      light.updates.dispatchEvent(new Event('change'));
+      canvas.removeAttribute('style');
+    }
+    function follow(event: PointerEvent) {
+      light.x = event.clientX;
+      light.y = event.clientY;
+      light.opacity = 1;
+      light.updates.dispatchEvent(new Event('change'));
+      canvas.style.animation = 'none';
+      canvas.style.transform = `translate3d(${light.x}px,${light.y}px,0)`;
+      clearTimeout(timer);
+      timer = setTimeout(release, 800);
+    }
+    window.addEventListener('pointerdown', follow, { passive: true });
+    window.addEventListener('pointermove', follow, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      release();
+      window.removeEventListener('pointerdown', follow);
+      window.removeEventListener('pointermove', follow);
+    };
+  }, [torch]);
+  return <canvas aria-hidden className="touch-light" ref={ref} width={400} height={400} />;
+}
+
+function DesktopLight({ torch, paused }: Props & { paused: boolean }) {
   const glowRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const [tex, setTex] = useState<string | null>(null);
@@ -139,9 +210,7 @@ export default function UvTorch({ torch }: { torch: React.RefObject<Torch> }) {
   }, []);
 
   useEffect(() => {
-    if (!tex) return;
-    const hasHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!tex || paused) return;
     const glow = glowRef.current!;
     const light = torch.current;
     const inner = innerRef.current!;
@@ -153,94 +222,7 @@ export default function UvTorch({ torch }: { torch: React.RefObject<Torch> }) {
     let raf = 0;
     let last = performance.now();
 
-    /*
-     * Autopilot for devices without hover: a searchlight that sweeps from one
-     * screen edge to another along a curved path, easing out of each edge, lingering
-     * a beat, then crossing again. A touch drags it; it resumes from there.
-     */
-    let lastTouch = -Infinity;
-    type Sweep = {
-      from: [number, number];
-      ctrl: [number, number];
-      to: [number, number];
-      edge: number;
-      start: number;
-      duration: number;
-      hold: number;
-    };
-    let sweep: Sweep | null = null;
-
-    const edgePoint = (edge: number): [number, number] => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const t = 0.12 + Math.random() * 0.76;
-      // Sit just past the edge so the glow grazes it, half in frame.
-      const out = 0.06;
-      switch (edge) {
-        case 0:
-          return [-w * out, t * h];
-        case 1:
-          return [t * w, -h * out * 0.5];
-        case 2:
-          return [w * (1 + out), t * h];
-        default:
-          return [t * w, h * (1 + out * 0.5)];
-      }
-    };
-
-    const nextSweep = (now: number, from: [number, number], fromEdge: number): Sweep => {
-      // Mostly cross to the opposite edge; sometimes cut a corner to a neighbour.
-      const edge =
-        Math.random() < 0.6 ? (fromEdge + 2) % 4 : (fromEdge + (Math.random() < 0.5 ? 1 : 3)) % 4;
-      const to = edgePoint(edge);
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      const ctrl: [number, number] = [
-        w * (0.15 + Math.random() * 0.7),
-        h * (0.15 + Math.random() * 0.7),
-      ];
-      const dist = Math.hypot(to[0] - from[0], to[1] - from[1]);
-      const speed = reduceMotion ? 0.33 : 1;
-      return {
-        from,
-        ctrl,
-        to,
-        edge,
-        start: now,
-        duration: ((2600 + dist * 3.2) * (0.85 + Math.random() * 0.3)) / speed,
-        hold: (500 + Math.random() * 900) / speed,
-      };
-    };
-
-    const easeInOutSine = (x: number) => -(Math.cos(Math.PI * x) - 1) / 2;
-
-    const autopilot = (now: number) => {
-      if (!sweep) {
-        const edge = Math.floor(Math.random() * 4);
-        const from = pos.x < -9000 ? edgePoint(edge) : ([pos.x, pos.y] as [number, number]);
-        if (pos.x < -9000) {
-          pos.x = from[0];
-          pos.y = from[1];
-        }
-        sweep = nextSweep(now, from, edge);
-      }
-      const p = (now - sweep.start) / sweep.duration;
-      if (p >= 1 + sweep.hold / sweep.duration) {
-        sweep = nextSweep(now, sweep.to, sweep.edge);
-      }
-      const t = easeInOutSine(Math.min(1, Math.max(0, (now - sweep.start) / sweep.duration)));
-      const u = 1 - t;
-      target.x = u * u * sweep.from[0] + 2 * u * t * sweep.ctrl[0] + t * t * sweep.to[0];
-      target.y = u * u * sweep.from[1] + 2 * u * t * sweep.ctrl[1] + t * t * sweep.to[1];
-    };
-
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'touch') {
-        lastTouch = performance.now();
-        sweep = null;
-      } else if (!hasHover) {
-        return;
-      }
       if (pos.x < -9000) {
         pos.x = e.clientX;
         pos.y = e.clientY;
@@ -250,28 +232,20 @@ export default function UvTorch({ torch }: { torch: React.RefObject<Torch> }) {
       visible = true;
     };
     const onLeave = () => {
-      if (hasHover) visible = false;
+      visible = false;
     };
 
-    if (!hasHover) visible = true;
+
 
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
 
-      const touching = now - lastTouch < 2200;
-      if (!hasHover && !touching) autopilot(now);
-
-      // Snappy when following a finger/cursor, silky when on autopilot.
-      const follow = hasHover || touching ? 14 : 5;
-      const k = 1 - Math.exp(-dt * follow);
+      const k = 1 - Math.exp(-dt * 14);
       pos.x += (target.x - pos.x) * k;
       pos.y += (target.y - pos.y) * k;
-
-      // Autopilot breathes a little so it reads as a living light, not a sprite.
-      const breathe = hasHover ? 1 : 0.82 + 0.18 * Math.sin(now / 900);
-      opacity += ((visible ? breathe : 0) - opacity) * (1 - Math.exp(-dt * 6));
+      opacity += ((visible ? 1 : 0) - opacity) * (1 - Math.exp(-dt * 6));
 
       light.x = pos.x;
       light.y = pos.y;
@@ -297,9 +271,9 @@ export default function UvTorch({ torch }: { torch: React.RefObject<Torch> }) {
       document.documentElement.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('blur', onLeave);
     };
-  }, [tex, torch]);
+  }, [tex, torch, paused]);
 
-  if (!tex) return null;
+  if (!tex || paused) return null;
 
   const layer = {
     position: 'absolute' as const,

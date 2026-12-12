@@ -12,22 +12,26 @@ type Orb = {
   color: string;
 };
 
-export default function TubesBackground() {
+export default function TubesBackground({ paused }: { paused: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const rafRef = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvas || paused) return;
+    const compact = matchMedia('(max-width: 1023px), (pointer: coarse), (prefers-reduced-motion: reduce)');
+    let frame = 0;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let width = 0;
     let height = 0;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (compact.matches) {
+        canvas.width = canvas.height = 0;
+        return;
+      }
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       width = window.innerWidth;
       height = window.innerHeight;
       canvas.width = width * dpr;
@@ -36,7 +40,6 @@ export default function TubesBackground() {
       canvas.style.height = height + 'px';
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
     window.addEventListener('resize', resize);
 
     const palettes = {
@@ -94,8 +97,15 @@ export default function TubesBackground() {
     window.addEventListener('mouseleave', onLeave);
 
     let t = 0;
-    const render = () => {
-      t += 1;
+    let drawCount = 0;
+    let previous = 0;
+    const render = (now: number) => {
+      if (compact.matches) return;
+      frame = requestAnimationFrame(render);
+      if (now - previous < 1000 / 24) return;
+      const step = Math.min(4, (now - previous) * 0.06);
+      previous = now;
+      t += step;
       const pal = palettes[getTheme()];
 
       // Base
@@ -120,8 +130,8 @@ export default function TubesBackground() {
       ctx.globalCompositeOperation = pal.blend;
       for (const [i, orb] of orbs.entries()) {
         // Float
-        orb.x += orb.vx + Math.sin(t * 0.001 + orb.r) * 0.00004;
-        orb.y += orb.vy + Math.cos(t * 0.0012 + orb.r) * 0.00004;
+        orb.x += step * (orb.vx + Math.sin(t * 0.001 + orb.r) * 0.00004);
+        orb.y += step * (orb.vy + Math.cos(t * 0.0012 + orb.r) * 0.00004);
 
         // Gentle mouse parallax
         let px = orb.x;
@@ -178,7 +188,7 @@ export default function TubesBackground() {
       ctx.fillRect(0, 0, width, height);
 
       // Film grain
-      if (t % 2 === 0) {
+      if (++drawCount % 2 === 0) {
         const grainAlpha = 0.025;
         ctx.save();
         ctx.globalAlpha = grainAlpha;
@@ -191,22 +201,28 @@ export default function TubesBackground() {
         }
         ctx.restore();
       }
-
-      rafRef.current = requestAnimationFrame(render);
     };
 
-    rafRef.current = requestAnimationFrame(render);
+    const restart = () => {
+      cancelAnimationFrame(frame);
+      resize();
+      if (!compact.matches) frame = requestAnimationFrame(render);
+    };
+    restart();
+    compact.addEventListener('change', restart);
 
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      compact.removeEventListener('change', restart);
+      cancelAnimationFrame(frame);
       window.removeEventListener('resize', resize);
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseleave', onLeave);
     };
-  }, []);
+  }, [paused]);
 
   return (
     <canvas
+      className="ambient-canvas"
       ref={canvasRef}
       style={{
         position: 'fixed',

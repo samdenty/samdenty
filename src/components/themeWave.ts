@@ -14,15 +14,13 @@ import { setTheme, type Theme } from '../theme';
 
 const DURATION = 1250;
 const PULL = 0.12; // fraction of the timeline spent pulling toward the button
-const POINTS = 144;
-const KEYFRAMES = 72;
 const SWELL = 30; // px — max wobble amplitude
 const EDGE = 16; // px — band thickness
 
 const easeInOutCubic = (x: number) =>
   x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 
-type WaveGeom = { cx: number; cy: number; maxR: number };
+type WaveGeom = { cx: number; cy: number; maxR: number; points: number };
 
 function radiusAt(t: number, g: WaveGeom) {
   if (t <= PULL) return 0;
@@ -48,8 +46,8 @@ function frontPoints(t: number, g: WaveGeom, offset = 0) {
   const r = radiusAt(t, g);
   const a = swellAt(t) * Math.min(1, r / 120);
   const pts: [number, number][] = [];
-  for (let i = 0; i < POINTS; i++) {
-    const th = (i / POINTS) * Math.PI * 2;
+  for (let i = 0; i < g.points; i++) {
+    const th = (i / g.points) * Math.PI * 2;
     const rr = Math.max(0, r + a * wobble(th, t) + offset);
     pts.push([g.cx + Math.cos(th) * rr, g.cy + Math.sin(th) * rr]);
   }
@@ -58,8 +56,9 @@ function frontPoints(t: number, g: WaveGeom, offset = 0) {
 
 function clipKeyframes(g: WaveGeom): Keyframe[] {
   const frames: Keyframe[] = [];
-  for (let k = 0; k <= KEYFRAMES; k++) {
-    const t = k / KEYFRAMES;
+  const steps = g.points / 2;
+  for (let k = 0; k <= steps; k++) {
+    const t = k / steps;
     const pts = frontPoints(t, g);
     frames.push({
       clipPath: `polygon(${pts.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(',')})`,
@@ -187,8 +186,9 @@ export async function revealTheme(next: Theme, origin: HTMLElement) {
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
   const maxR = Math.hypot(Math.max(cx, w - cx), Math.max(cy, h - cy)) + SWELL + 40;
-  const geometry = { cx, cy, maxR };
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const compact = matchMedia('(pointer: coarse), (max-width: 1023px)').matches;
+  const geometry = { cx, cy, maxR, points: compact ? 72 : 144 };
+  const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1 : 2);
   canvas.width = w * dpr;
   canvas.height = h * dpr;
   ctx.scale(dpr, dpr);

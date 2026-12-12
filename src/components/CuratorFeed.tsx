@@ -24,7 +24,15 @@ export default function CuratorFeed({ active }: { active: boolean }) {
 
   useEffect(() => {
     const feed = feedRef.current;
-    if (!active || !feed || !('IntersectionObserver' in window)) return;
+    if (!feed) return;
+    if (!active) {
+      // Curator can restart autoplay after the active section changes.
+      const pause = () => feed.querySelectorAll('video').forEach((video) => video.pause());
+      pause();
+      feed.addEventListener('play', pause, true);
+      return () => feed.removeEventListener('play', pause, true);
+    }
+    if (!('IntersectionObserver' in window)) return;
 
     // Curator owns pagination and may replace the button after a filter change.
     let button: HTMLButtonElement | null = null;

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { SCREEN_PX_H, SCREEN_PX_W } from './MacScreen';
 
-export type Torch = { x: number; y: number; opacity: number };
+export type Torch = { x: number; y: number; opacity: number; updates: EventTarget };
 
 export function createReflections() {
   // A low-resolution copy of the wallpaper models the satin finish of the deck.
