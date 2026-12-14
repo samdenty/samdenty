@@ -89,7 +89,7 @@ export const jobs: Job[] = [
     period: '2019 — 2022',
     summary: 'I built a GraphQL client that turns JavaScript property reads into queries. I also worked on a compiler that analyzes app code to preload data before a component renders.',
     project: 'GQty',
-    href: 'https://gqty.dev',
+    href: 'https://github.com/gqty-dev/gqty',
     sky: ['#140821', '#602164', '#ef489e', '#ffddb1'],
     icon: <img src="/gqty.ico" alt="" width="26" height="26" />,
   },
